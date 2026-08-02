@@ -218,7 +218,7 @@
       color: var(--ink-soft);
     }
 
-    .seed { font-weight: 700; color: var(--brand-primary); font-variant-numeric: tabular-nums; }
+    .seed { font-weight: 700; color: var(--brand-primary); font-variant-numeric: tabular-nums; cursor: pointer; }
 
     .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
@@ -1084,6 +1084,197 @@
       rng.pick(PATTERN_VARIANTS)(svg, rng);
       return svg;
     }
+
+    function render(style, seed) {
+      const preview = document.getElementById('preview');
+      preview.innerHTML = '';
+      preview.style.aspectRatio = `${W} / ${H}`;
+      const dimsMeta = document.getElementById('dimsMeta');
+      if (dimsMeta) dimsMeta.textContent = `${W} × ${H}`;
+      const rng = makeRng(seed);
+      let actualStyle = style;
+      if (style === 'random') actualStyle = rng.pick(['mesh', 'shapes', 'patterns']);
+      const fade = getFadeMode();
+      if (actualStyle === 'mesh') {
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+        renderMesh(ctx, rng);
+        applyCanvasFade(ctx, fade);
+        preview.appendChild(canvas);
+      } else if (actualStyle === 'shapes') {
+        const svg = renderShapes(rng);
+        applySvgFade(svg, fade);
+        preview.appendChild(svg);
+      } else if (actualStyle === 'patterns') {
+        const svg = renderPatterns(rng);
+        applySvgFade(svg, fade);
+        preview.appendChild(svg);
+      }
+      document.getElementById('seedLabel').textContent = seed;
+      return actualStyle;
+    }
+
+    function renderInto(container, style, seed) {
+      container.innerHTML = '';
+      const rng = makeRng(seed);
+      let actualStyle = style;
+      if (style === 'random') actualStyle = rng.pick(['mesh', 'shapes', 'patterns']);
+      const fade = getFadeMode();
+      if (actualStyle === 'mesh') {
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+        renderMesh(ctx, rng);
+        applyCanvasFade(ctx, fade);
+        container.appendChild(canvas);
+      } else if (actualStyle === 'shapes') {
+        const svg = renderShapes(rng);
+        applySvgFade(svg, fade);
+        container.appendChild(svg);
+      } else if (actualStyle === 'patterns') {
+        const svg = renderPatterns(rng);
+        applySvgFade(svg, fade);
+        container.appendChild(svg);
+      }
+      return actualStyle;
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function buildFilename(ext) {
+      const style = lastRenderedStyle || 'bg';
+      const seed = currentSeed || 'noseed';
+      return `bodasnet-bg-${style}-${W}x${H}-${seed}.${ext}`;
+    }
+
+    function downloadSVG() {
+      const preview = document.getElementById('preview');
+      const canvas = preview.querySelector('canvas');
+      const svg = preview.querySelector('svg');
+      if (svg) {
+        const svgString = new XMLSerializer().serializeToString(svg);
+        const blob = new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + svgString], { type: 'image/svg+xml;charset=utf-8' });
+        triggerDownload(blob, buildFilename('svg'));
+        return;
+      }
+      if (canvas) {
+        const dataURL = canvas.toDataURL('image/png');
+        const wrapper =
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">` +
+          `<image href="${dataURL}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/></svg>`;
+        const blob = new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + wrapper], { type: 'image/svg+xml;charset=utf-8' });
+        triggerDownload(blob, buildFilename('svg'));
+      }
+    }
+
+    /* ---------- UI wiring ---------- */
+    let currentStyle = 'random';
+    let currentSeed = null;
+    let lastRenderedStyle = null;
+
+    const styleButtons = document.querySelectorAll('.style-btn');
+    const svgBtn = document.getElementById('downloadSvg');
+    const shareBtn = document.getElementById('shareUrlBtn');
+    const saveFavBtn = document.getElementById('saveFavBtn');
+
+    let posGrid = document.getElementById('posGrid'); /* declared here (Task 6) and reassigned in Task 7 */
+
+    function enableDownloads() {
+      svgBtn.disabled = false;
+      shareBtn.disabled = false;
+      saveFavBtn.disabled = false;
+    }
+
+    function rerenderCurrent() {
+      if (!currentSeed) return;
+      lastRenderedStyle = render(currentStyle, currentSeed);
+    }
+
+    styleButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        styleButtons.forEach(b => {
+          b.classList.remove('active');
+          b.setAttribute('aria-selected', 'false');
+        });
+        btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
+        currentStyle = btn.dataset.style;
+        rerenderCurrent();
+      });
+    });
+
+    document.getElementById('generateBtn').addEventListener('click', () => {
+      currentSeed = generateSeed();
+      lastRenderedStyle = render(currentStyle, currentSeed);
+      enableDownloads();
+    });
+
+    svgBtn.addEventListener('click', downloadSVG);
+
+    const dimOptions = document.getElementById('dimOptions');
+    dimOptions.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        dimOptions.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        W = parseInt(btn.dataset.w, 10);
+        H = parseInt(btn.dataset.h, 10);
+        const activePos = posGrid.querySelector('button.active');
+        if (activePos) setFocalPosition(activePos.dataset.pos);
+        rerenderCurrent();
+      });
+    });
+
+    const variationsEl = document.getElementById('variations');
+
+    function renderFourVariations() {
+      variationsEl.innerHTML = '';
+      variationsEl.classList.add('visible');
+      for (let i = 0; i < 4; i++) {
+        const seed = generateSeed();
+        const v = document.createElement('div');
+        v.className = 'variation';
+        v.setAttribute('role', 'button');
+        v.setAttribute('aria-label', `Seleccionar variación ${seed}`);
+        renderInto(v, currentStyle, seed);
+        const seedLabel = document.createElement('span');
+        seedLabel.className = 'v-seed';
+        seedLabel.textContent = seed;
+        v.appendChild(seedLabel);
+        v.addEventListener('click', () => {
+          currentSeed = seed;
+          lastRenderedStyle = render(currentStyle, seed);
+          enableDownloads();
+          variationsEl.classList.remove('visible');
+          document.getElementById('preview').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        variationsEl.appendChild(v);
+      }
+    }
+
+    document.getElementById('generate4Btn').addEventListener('click', renderFourVariations);
+
+    const seedLabelEl = document.getElementById('seedLabel');
+    seedLabelEl.title = 'Click para copiar';
+    seedLabelEl.addEventListener('click', () => {
+      const seedText = seedLabelEl.textContent;
+      if (!seedText || seedText === '—') return;
+      navigator.clipboard.writeText(seedText).then(() => {
+        seedLabelEl.textContent = '¡Copiado!';
+        setTimeout(() => { seedLabelEl.textContent = seedText; }, 1500);
+      }).catch(() => {});
+    });
 
     console.log('BG Generator — init');
   </script>
