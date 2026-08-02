@@ -1008,6 +1008,83 @@
       }
     }
 
+    function patternGrid(svg, rng) {
+      const cellSize = rng.int(80, 140);
+      const strokeColor = rng.chance(0.5) ? BRAND.primary : BRAND.accent;
+      const strokeAlpha = rng.between(0.12, 0.22);
+      const strokeWidth = rng.between(1, 1.5);
+      const patternId = 'p-grid';
+      const pattern = svgEl('pattern', {
+        id: patternId, x: 0, y: 0, width: cellSize, height: cellSize,
+        patternUnits: 'userSpaceOnUse',
+      });
+      pattern.appendChild(svgEl('path', {
+        d: `M ${cellSize} 0 L 0 0 L 0 ${cellSize}`,
+        fill: 'none', stroke: strokeColor, 'stroke-width': strokeWidth, opacity: strokeAlpha,
+      }));
+      svg.querySelector('defs').appendChild(pattern);
+      svg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H, fill: `url(#${patternId})` }));
+    }
+
+    function patternDiagonal(svg, rng) {
+      const spacing = rng.int(28, 48);
+      const strokeColor = rng.chance(0.55) ? BRAND.primary : BRAND.accent;
+      const strokeAlpha = rng.between(0.10, 0.18);
+      const strokeWidth = rng.between(1, 1.5);
+      const patternId = 'p-diag';
+      const pattern = svgEl('pattern', {
+        id: patternId, x: 0, y: 0, width: spacing, height: spacing,
+        patternUnits: 'userSpaceOnUse',
+        patternTransform: rng.chance(0.5) ? 'rotate(45)' : 'rotate(-45)',
+      });
+      pattern.appendChild(svgEl('line', {
+        x1: 0, y1: 0, x2: 0, y2: spacing,
+        stroke: strokeColor, 'stroke-width': strokeWidth, opacity: strokeAlpha,
+      }));
+      svg.querySelector('defs').appendChild(pattern);
+      svg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H, fill: `url(#${patternId})` }));
+    }
+
+    function patternConfetti(svg, rng) {
+      const count = rng.int(35, 55);
+      const sizeBias = rng.between(0, 1);
+      for (let i = 0; i < count; i++) {
+        const color = rng.chance(0.7) ? BRAND.primary : BRAND.accent;
+        const r = rng.between(2, 4 + sizeBias * 2);
+        svg.appendChild(svgEl('circle', {
+          cx: rng.between(0, W), cy: rng.between(0, H), r,
+          fill: color, opacity: rng.between(0.22, 0.4),
+        }));
+      }
+    }
+
+    const PATTERN_VARIANTS = [patternGrid, patternDiagonal, patternConfetti];
+
+    function renderPatterns(rng) {
+      const svg = svgEl('svg', {
+        xmlns: SVG_NS, viewBox: `0 0 ${W} ${H}`, width: W, height: H,
+        preserveAspectRatio: 'xMidYMid slice',
+      });
+      svg.appendChild(svgEl('defs'));
+      const useGradient = rng.chance(0.5);
+      if (useGradient) {
+        const gradId = 'pat-bg-grad';
+        const grad = svgEl('linearGradient', {
+          id: gradId, x1: '0%', y1: '0%',
+          x2: rng.chance(0.5) ? '100%' : '0%', y2: '100%',
+        });
+        grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': BRAND.bgSoft2 }));
+        grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': BRAND.bgSoft1 }));
+        svg.querySelector('defs').appendChild(grad);
+        svg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H, fill: `url(#${gradId})` }));
+      } else {
+        const base = rng.chance(0.5) ? BRAND.bgSoft1 : BRAND.bgSoft2;
+        svg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H, fill: base }));
+      }
+      rng.pick(PATTERN_VARIANTS)(svg, rng);
+      return svg;
+    }
+
     console.log('BG Generator — init');
   </script>
 </body>
