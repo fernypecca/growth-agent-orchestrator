@@ -1276,6 +1276,203 @@
       }).catch(() => {});
     });
 
+    const posAutoBtn = document.getElementById('posAuto');
+
+    posAutoBtn.addEventListener('click', () => {
+      posAutoBtn.classList.add('active');
+      posGrid.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      setFocalPosition('auto');
+      rerenderCurrent();
+    });
+
+    posGrid.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        posGrid.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        posAutoBtn.classList.remove('active');
+        setFocalPosition(btn.dataset.pos);
+        rerenderCurrent();
+      });
+    });
+
+    const fadeToggle = document.getElementById('fadeToggle');
+    const fadeOptions = document.getElementById('fadeOptions');
+    let fadeSide = 'bottom';
+
+    function getFadeMode() {
+      return fadeToggle.checked ? fadeSide : 'none';
+    }
+
+    fadeToggle.addEventListener('change', rerenderCurrent);
+
+    fadeOptions.querySelectorAll('button[data-fade]').forEach(b => {
+      b.addEventListener('click', (e) => {
+        e.preventDefault();
+        fadeOptions.querySelectorAll('button[data-fade]').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        fadeSide = b.dataset.fade;
+        if (!fadeToggle.checked) fadeToggle.checked = true;
+        rerenderCurrent();
+      });
+    });
+
+    fadeOptions.querySelectorAll('button[data-intensity]').forEach(b => {
+      b.addEventListener('click', (e) => {
+        e.preventDefault();
+        fadeOptions.querySelectorAll('button[data-intensity]').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        fadeIntensity = b.dataset.intensity;
+        if (!fadeToggle.checked) fadeToggle.checked = true;
+        rerenderCurrent();
+      });
+    });
+
+    const seedInput = document.getElementById('seedInput');
+    const loadSeedBtn = document.getElementById('loadSeedBtn');
+
+    function loadSeed() {
+      const raw = seedInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!raw) { seedInput.focus(); return; }
+      currentSeed = raw;
+      lastRenderedStyle = render(currentStyle, currentSeed);
+      enableDownloads();
+      variationsEl.classList.remove('visible');
+    }
+
+    loadSeedBtn.addEventListener('click', loadSeed);
+    seedInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') loadSeed();
+    });
+
+    function getCurrentPosKey() {
+      const active = posGrid.querySelector('button.active');
+      return active ? active.dataset.pos : 'auto';
+    }
+
+    function brandIsCustom() {
+      return Object.keys(DEFAULT_BRAND).some(k => BRAND[k] !== DEFAULT_BRAND[k]);
+    }
+
+    function getCurrentState() {
+      return {
+        seed: currentSeed,
+        style: currentStyle,
+        pos: getCurrentPosKey(),
+        fade: fadeToggle.checked ? fadeSide : 'none',
+        intensity: fadeIntensity,
+        w: W,
+        h: H,
+        brand: brandIsCustom() ? { ...BRAND } : null,
+      };
+    }
+
+    function stateToHash(s) {
+      const parts = [];
+      if (s.seed)  parts.push(`seed=${s.seed}`);
+      if (s.style) parts.push(`style=${s.style}`);
+      if (s.pos && s.pos !== 'auto') parts.push(`pos=${s.pos}`);
+      if (s.fade && s.fade !== 'bottom') parts.push(`fade=${s.fade}`);
+      if (s.intensity && s.intensity !== 'medium') parts.push(`int=${s.intensity}`);
+      if (s.w && s.w !== 1920) parts.push(`w=${s.w}`);
+      if (s.h && s.h !== 1080) parts.push(`h=${s.h}`);
+      if (s.brand) {
+        parts.push(`p=${s.brand.primary.slice(1)}`);
+        parts.push(`b1=${s.brand.bgSoft1.slice(1)}`);
+        parts.push(`b2=${s.brand.bgSoft2.slice(1)}`);
+        parts.push(`a=${s.brand.accent.slice(1)}`);
+      }
+      return '#' + parts.join('&');
+    }
+
+    function hashToState() {
+      const hash = window.location.hash.replace(/^#/, '');
+      if (!hash) return null;
+      const params = {};
+      hash.split('&').forEach(kv => {
+        const [k, v] = kv.split('=');
+        if (k && v) params[k] = v;
+      });
+      return params;
+    }
+
+    function updateShareUrl() {
+      const newHash = stateToHash(getCurrentState());
+      history.replaceState(null, '', window.location.pathname + window.location.search + newHash);
+    }
+
+    shareBtn.addEventListener('click', () => {
+      updateShareUrl();
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        const original = shareBtn.textContent;
+        shareBtn.textContent = '✓ URL copiada';
+        setTimeout(() => { shareBtn.textContent = original; }, 1500);
+      });
+    });
+
+    function applyState(state) {
+      if (state.brand) {
+        Object.assign(BRAND, state.brand);
+      } else if (state.p || state.b1 || state.b2 || state.a) {
+        if (state.p)  BRAND.primary = '#' + state.p.toUpperCase();
+        if (state.b1) BRAND.bgSoft1 = '#' + state.b1.toUpperCase();
+        if (state.b2) BRAND.bgSoft2 = '#' + state.b2.toUpperCase();
+        if (state.a)  BRAND.accent  = '#' + state.a.toUpperCase();
+      } else {
+        Object.assign(BRAND, DEFAULT_BRAND);
+      }
+      syncColorInputsFromBrand();
+
+      if (state.style) {
+        currentStyle = state.style;
+        styleButtons.forEach(b => {
+          const isActive = b.dataset.style === currentStyle;
+          b.classList.toggle('active', isActive);
+          b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+      }
+
+      const pos = state.pos || 'auto';
+      posAutoBtn.classList.toggle('active', pos === 'auto');
+      posGrid.querySelectorAll('button').forEach(b => {
+        b.classList.toggle('active', b.dataset.pos === pos);
+      });
+      setFocalPosition(pos);
+
+      const fade = state.fade || 'bottom';
+      if (fade === 'none') {
+        fadeToggle.checked = false;
+      } else {
+        fadeToggle.checked = true;
+        fadeSide = fade;
+        fadeOptions.querySelectorAll('button[data-fade]').forEach(b => {
+          b.classList.toggle('active', b.dataset.fade === fade);
+        });
+      }
+
+      const intensity = state.intensity || state.int || 'medium';
+      fadeIntensity = intensity;
+      fadeOptions.querySelectorAll('button[data-intensity]').forEach(b => {
+        b.classList.toggle('active', b.dataset.intensity === intensity);
+      });
+
+      const newW = parseInt(state.w, 10) || 1920;
+      const newH = parseInt(state.h, 10) || 1080;
+      W = newW;
+      H = newH;
+      dimOptions.querySelectorAll('button').forEach(b => {
+        const match = parseInt(b.dataset.w, 10) === W && parseInt(b.dataset.h, 10) === H;
+        b.classList.toggle('active', match);
+      });
+      const activePos = posGrid.querySelector('button.active');
+      if (activePos) setFocalPosition(activePos.dataset.pos);
+
+      if (state.seed) {
+        currentSeed = state.seed.toUpperCase();
+        lastRenderedStyle = render(currentStyle, currentSeed);
+        enableDownloads();
+      }
+    }
+
     console.log('BG Generator — init');
   </script>
 </body>
