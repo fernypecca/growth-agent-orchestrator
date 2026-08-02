@@ -715,6 +715,137 @@
       return `rgb(${r}, ${g}, ${bl})`;
     }
 
+    const DEFAULT_BRAND = {
+      primary: '#F76C6F',
+      bgSoft1: '#FFEDEC',
+      bgSoft2: '#FFF3ED',
+      accent:  '#FFC665',
+    };
+    const BRAND = { ...DEFAULT_BRAND };
+    let W = 1920;
+    let H = 1080;
+    let fadeIntensity = 'medium';
+    const FADE_HEIGHTS = { short: 0.18, medium: 0.28, long: 0.42 };
+
+    const POSITION_MAP = {
+      tl: { x: 0.22, y: 0.25 },
+      t:  { x: 0.50, y: 0.18 },
+      tr: { x: 0.78, y: 0.25 },
+      l:  { x: 0.18, y: 0.50 },
+      c:  { x: 0.50, y: 0.50 },
+      r:  { x: 0.82, y: 0.50 },
+      bl: { x: 0.22, y: 0.75 },
+      b:  { x: 0.50, y: 0.82 },
+      br: { x: 0.78, y: 0.75 },
+    };
+    let focalOverride = null;
+
+    function setFocalPosition(key) {
+      if (!key || key === 'auto') { focalOverride = null; return; }
+      const p = POSITION_MAP[key];
+      focalOverride = p ? { x: p.x * W, y: p.y * H } : null;
+    }
+
+    function drawBlob(ctx, cx, cy, radius, color, alpha) {
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      g.addColorStop(0, rgba(color, alpha));
+      g.addColorStop(0.6, rgba(color, alpha * 0.4));
+      g.addColorStop(1, rgba(color, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function meshSoloGlow(ctx, rng) {
+      const baseTint = rng.between(0, 0.25);
+      const base = mixHex('#FFFFFF', BRAND.bgSoft2, baseTint);
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, W, H);
+      const focalColor = rng.pick([BRAND.primary, BRAND.accent, BRAND.bgSoft1]);
+      const cx = focalOverride ? focalOverride.x : rng.between(W * 0.2, W * 0.8);
+      const cy = focalOverride ? focalOverride.y : rng.between(-H * 0.2, H * 0.6);
+      drawBlob(ctx, cx, cy, W * 0.7, focalColor, rng.between(0.18, 0.32));
+      if (rng.chance(0.6)) {
+        const second = focalColor === BRAND.primary ? BRAND.accent : BRAND.primary;
+        const sx = focalOverride ? (W - focalOverride.x) : rng.between(0, W);
+        const sy = focalOverride ? (H - focalOverride.y) : rng.between(H * 0.4, H * 1.2);
+        drawBlob(ctx, sx, sy, W * 0.55, second, rng.between(0.06, 0.12));
+      }
+    }
+
+    function meshCornerKiss(ctx, rng) {
+      const base = rng.chance(0.5) ? BRAND.bgSoft1 : BRAND.bgSoft2;
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, W, H);
+      const corners = [
+        { x: -W * 0.1, y: -H * 0.1 },
+        { x: W * 1.1,  y: -H * 0.1 },
+        { x: -W * 0.1, y: H * 1.1  },
+        { x: W * 1.1,  y: H * 1.1  },
+      ];
+      const c = focalOverride ? focalOverride : rng.pick(corners);
+      const color = rng.chance(0.55) ? BRAND.primary : BRAND.accent;
+      drawBlob(ctx, c.x, c.y, W * 0.85, color, rng.between(0.22, 0.38));
+      const opposite = { x: W - c.x, y: H - c.y };
+      drawBlob(ctx, opposite.x, opposite.y, W * 0.6, '#FFFFFF', rng.between(0.3, 0.5));
+    }
+
+    function meshDualWhisper(ctx, rng) {
+      const dir = rng.chance(0.5);
+      const grad = ctx.createLinearGradient(dir ? 0 : W, 0, dir ? W : 0, H);
+      grad.addColorStop(0, mixHex('#FFFFFF', BRAND.bgSoft2, 0.5));
+      grad.addColorStop(1, mixHex('#FFFFFF', BRAND.bgSoft1, 0.5));
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+      const primary = focalOverride
+        ? focalOverride
+        : { x: rng.chance(0.5) ? W * 0.15 : W * 0.85, y: H * rng.between(0.2, 0.5) };
+      drawBlob(ctx, primary.x, primary.y, W * 0.55, BRAND.primary, rng.between(0.12, 0.22));
+      const secondary = { x: W - primary.x, y: H - primary.y };
+      drawBlob(ctx, secondary.x, secondary.y, W * 0.55, BRAND.accent, rng.between(0.10, 0.18));
+    }
+
+    function meshCenteredHalo(ctx, rng) {
+      const base = mixHex('#FFFFFF', rng.chance(0.5) ? BRAND.bgSoft1 : BRAND.bgSoft2, 0.4);
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, W, H);
+      const cx = focalOverride ? focalOverride.x : W * rng.between(0.4, 0.6);
+      const cy = focalOverride ? focalOverride.y : H * rng.between(0.2, 0.5);
+      const haloColor = rng.chance(0.65) ? BRAND.primary : BRAND.accent;
+      drawBlob(ctx, cx, cy, W * 0.75, haloColor, rng.between(0.14, 0.24));
+      const v = ctx.createLinearGradient(0, 0, 0, H);
+      v.addColorStop(0, rgba('#FFFFFF', 0.25));
+      v.addColorStop(1, rgba(BRAND.bgSoft1, 0.15));
+      ctx.fillStyle = v;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    const MESH_COMPOSITIONS = [meshSoloGlow, meshCornerKiss, meshDualWhisper, meshCenteredHalo];
+
+    function renderMesh(ctx, rng) {
+      rng.pick(MESH_COMPOSITIONS)(ctx, rng);
+    }
+
+    function applyCanvasFade(ctx, mode) {
+      if (mode === 'none') return;
+      ctx.save();
+      const fadeHeight = H * (FADE_HEIGHTS[fadeIntensity] || 0.28);
+      if (mode === 'bottom' || mode === 'both') {
+        const g = ctx.createLinearGradient(0, H - fadeHeight, 0, H);
+        g.addColorStop(0, 'rgba(255,255,255,0)');
+        g.addColorStop(1, 'rgba(255,255,255,1)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, H - fadeHeight, W, fadeHeight);
+      }
+      if (mode === 'top' || mode === 'both') {
+        const g = ctx.createLinearGradient(0, 0, 0, fadeHeight);
+        g.addColorStop(0, 'rgba(255,255,255,1)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, fadeHeight);
+      }
+      ctx.restore();
+    }
+
     console.log('BG Generator — init');
   </script>
 </body>
