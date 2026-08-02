@@ -846,6 +846,168 @@
       ctx.restore();
     }
 
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    function svgEl(name, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, name);
+      for (const k in attrs) el.setAttribute(k, attrs[k]);
+      return el;
+    }
+
+    function blobPath(cx, cy, radius, rng, points = 8, irregularity = 0.3) {
+      const angleStep = (Math.PI * 2) / points;
+      const pts = [];
+      for (let i = 0; i < points; i++) {
+        const angle = i * angleStep;
+        const r = radius * (1 + rng.between(-irregularity, irregularity));
+        pts.push({ x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r });
+      }
+      let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 0; i < points; i++) {
+        const p0 = pts[(i - 1 + points) % points];
+        const p1 = pts[i];
+        const p2 = pts[(i + 1) % points];
+        const p3 = pts[(i + 2) % points];
+        const smoothing = 0.2;
+        const c1x = p1.x + (p2.x - p0.x) * smoothing;
+        const c1y = p1.y + (p2.y - p0.y) * smoothing;
+        const c2x = p2.x - (p3.x - p1.x) * smoothing;
+        const c2y = p2.y - (p3.y - p1.y) * smoothing;
+        d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+      }
+      return d + ' Z';
+    }
+
+    function wavePath(yBase, amplitude, frequency, rng) {
+      const step = W / frequency;
+      let d = `M 0 ${yBase.toFixed(1)}`;
+      for (let x = 0; x <= W; x += step) {
+        const yOffset = Math.sin((x / W) * frequency * Math.PI * 2 + rng.between(0, Math.PI * 2)) * amplitude;
+        d += ` L ${x.toFixed(1)} ${(yBase + yOffset).toFixed(1)}`;
+      }
+      d += ` L ${W} ${H} L 0 ${H} Z`;
+      return d;
+    }
+
+    function renderShapes(rng) {
+      const svg = svgEl('svg', {
+        xmlns: SVG_NS,
+        viewBox: `0 0 ${W} ${H}`,
+        width: W,
+        height: H,
+        preserveAspectRatio: 'xMidYMid slice',
+      });
+      const defs = svgEl('defs');
+      const gradId = 'bg-grad';
+      const grad = svgEl('linearGradient', {
+        id: gradId, x1: '0%', y1: '0%',
+        x2: rng.chance(0.5) ? '100%' : '0%', y2: '100%',
+      });
+      grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': BRAND.bgSoft2 }));
+      grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': BRAND.bgSoft1 }));
+      defs.appendChild(grad);
+      svg.appendChild(defs);
+      svg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H, fill: `url(#${gradId})` }));
+
+      const elements = [];
+      const waveCount = rng.int(1, 2);
+      for (let i = 0; i < waveCount; i++) {
+        elements.push({
+          type: 'wave',
+          color: rng.pick([BRAND.primary, BRAND.accent, BRAND.bgSoft1]),
+          alpha: rng.between(0.15, 0.3),
+          yBase: rng.between(H * 0.4, H * 0.85),
+          amplitude: rng.between(40, 100),
+          frequency: rng.int(2, 4),
+        });
+      }
+      const focalCount = rng.int(1, 2);
+      for (let i = 0; i < focalCount; i++) {
+        const useOverride = (i === 0 && focalOverride);
+        elements.push({
+          type: 'blob',
+          color: rng.chance(0.55) ? BRAND.primary : BRAND.accent,
+          alpha: rng.between(0.35, 0.6),
+          cx: useOverride ? focalOverride.x : rng.between(W * 0.15, W * 0.85),
+          cy: useOverride ? focalOverride.y : rng.between(H * 0.15, H * 0.85),
+          radius: rng.between(W * 0.18, W * 0.3),
+          points: rng.int(6, 9),
+          irregularity: rng.between(0.2, 0.35),
+        });
+      }
+      const softBlobs = rng.int(3, 5);
+      for (let i = 0; i < softBlobs; i++) {
+        elements.push({
+          type: 'blob',
+          color: rng.chance(0.5) ? BRAND.bgSoft1 : BRAND.bgSoft2,
+          alpha: rng.between(0.5, 0.85),
+          cx: rng.between(-W * 0.1, W * 1.1),
+          cy: rng.between(-H * 0.1, H * 1.1),
+          radius: rng.between(W * 0.15, W * 0.35),
+          points: rng.int(7, 10),
+          irregularity: rng.between(0.15, 0.3),
+        });
+      }
+      const dotCount = rng.int(2, 4);
+      for (let i = 0; i < dotCount; i++) {
+        elements.push({
+          type: 'circle',
+          color: rng.chance(0.6) ? BRAND.primary : BRAND.accent,
+          alpha: rng.between(0.7, 1),
+          cx: rng.between(W * 0.05, W * 0.95),
+          cy: rng.between(H * 0.05, H * 0.95),
+          radius: rng.between(6, 22),
+        });
+      }
+
+      const isFocal = (e) => e.type === 'blob' && (e.color === BRAND.primary || e.color === BRAND.accent);
+      const sortedElements = [
+        ...elements.filter(e => e.type === 'wave'),
+        ...elements.filter(e => e.type === 'blob' && !isFocal(e)),
+        ...elements.filter(e => isFocal(e)),
+        ...elements.filter(e => e.type === 'circle'),
+      ];
+
+      sortedElements.forEach(e => {
+        if (e.type === 'blob') {
+          const d = blobPath(e.cx, e.cy, e.radius, rng, e.points, e.irregularity);
+          svg.appendChild(svgEl('path', { d, fill: e.color, opacity: e.alpha }));
+        } else if (e.type === 'wave') {
+          const d = wavePath(e.yBase, e.amplitude, e.frequency, rng);
+          svg.appendChild(svgEl('path', { d, fill: e.color, opacity: e.alpha }));
+        } else if (e.type === 'circle') {
+          svg.appendChild(svgEl('circle', {
+            cx: e.cx, cy: e.cy, r: e.radius, fill: e.color, opacity: e.alpha,
+          }));
+        }
+      });
+
+      return svg;
+    }
+
+    function applySvgFade(svg, mode) {
+      if (mode === 'none') return;
+      const defs = svg.querySelector('defs') || svg.insertBefore(svgEl('defs'), svg.firstChild);
+      const fadePct = FADE_HEIGHTS[fadeIntensity] || 0.28;
+      const fadeH = H * fadePct;
+      if (mode === 'bottom' || mode === 'both') {
+        const id = 'fade-bottom';
+        const grad = svgEl('linearGradient', { id, x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
+        grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#FFFFFF', 'stop-opacity': '0' }));
+        grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#FFFFFF', 'stop-opacity': '1' }));
+        defs.appendChild(grad);
+        svg.appendChild(svgEl('rect', { x: 0, y: H - fadeH, width: W, height: fadeH, fill: `url(#${id})` }));
+      }
+      if (mode === 'top' || mode === 'both') {
+        const id = 'fade-top';
+        const grad = svgEl('linearGradient', { id, x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
+        grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#FFFFFF', 'stop-opacity': '1' }));
+        grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#FFFFFF', 'stop-opacity': '0' }));
+        defs.appendChild(grad);
+        svg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: fadeH, fill: `url(#${id})` }));
+      }
+    }
+
     console.log('BG Generator — init');
   </script>
 </body>
