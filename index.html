@@ -848,6 +848,14 @@
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
 
+    // IDs únicos por render para evitar colisiones entre SVGs coexistentes
+    // (preview + thumbnails). url(#id) resuelve contra todo el documento.
+    let svgSeq = 0;
+    function uid(prefix) {
+      svgSeq += 1;
+      return `${prefix}-${svgSeq}`;
+    }
+
     function svgEl(name, attrs = {}) {
       const el = document.createElementNS(SVG_NS, name);
       for (const k in attrs) el.setAttribute(k, attrs[k]);
@@ -898,7 +906,7 @@
         preserveAspectRatio: 'xMidYMid slice',
       });
       const defs = svgEl('defs');
-      const gradId = 'bg-grad';
+      const gradId = uid('bg-grad');
       const grad = svgEl('linearGradient', {
         id: gradId, x1: '0%', y1: '0%',
         x2: rng.chance(0.5) ? '100%' : '0%', y2: '100%',
@@ -991,7 +999,7 @@
       const fadePct = FADE_HEIGHTS[fadeIntensity] || 0.28;
       const fadeH = H * fadePct;
       if (mode === 'bottom' || mode === 'both') {
-        const id = 'fade-bottom';
+        const id = uid('fade-bottom');
         const grad = svgEl('linearGradient', { id, x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
         grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#FFFFFF', 'stop-opacity': '0' }));
         grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#FFFFFF', 'stop-opacity': '1' }));
@@ -999,7 +1007,7 @@
         svg.appendChild(svgEl('rect', { x: 0, y: H - fadeH, width: W, height: fadeH, fill: `url(#${id})` }));
       }
       if (mode === 'top' || mode === 'both') {
-        const id = 'fade-top';
+        const id = uid('fade-top');
         const grad = svgEl('linearGradient', { id, x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
         grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#FFFFFF', 'stop-opacity': '1' }));
         grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#FFFFFF', 'stop-opacity': '0' }));
@@ -1013,7 +1021,7 @@
       const strokeColor = rng.chance(0.5) ? BRAND.primary : BRAND.accent;
       const strokeAlpha = rng.between(0.12, 0.22);
       const strokeWidth = rng.between(1, 1.5);
-      const patternId = 'p-grid';
+      const patternId = uid('p-grid');
       const pattern = svgEl('pattern', {
         id: patternId, x: 0, y: 0, width: cellSize, height: cellSize,
         patternUnits: 'userSpaceOnUse',
@@ -1031,7 +1039,7 @@
       const strokeColor = rng.chance(0.55) ? BRAND.primary : BRAND.accent;
       const strokeAlpha = rng.between(0.10, 0.18);
       const strokeWidth = rng.between(1, 1.5);
-      const patternId = 'p-diag';
+      const patternId = uid('p-diag');
       const pattern = svgEl('pattern', {
         id: patternId, x: 0, y: 0, width: spacing, height: spacing,
         patternUnits: 'userSpaceOnUse',
@@ -1068,7 +1076,7 @@
       svg.appendChild(svgEl('defs'));
       const useGradient = rng.chance(0.5);
       if (useGradient) {
-        const gradId = 'pat-bg-grad';
+        const gradId = uid('pat-bg-grad');
         const grad = svgEl('linearGradient', {
           id: gradId, x1: '0%', y1: '0%',
           x2: rng.chance(0.5) ? '100%' : '0%', y2: '100%',
@@ -1189,7 +1197,7 @@
     const shareBtn = document.getElementById('shareUrlBtn');
     const saveFavBtn = document.getElementById('saveFavBtn');
 
-    let posGrid = document.getElementById('posGrid'); /* declared here (Task 6) and reassigned in Task 7 */
+    let posGrid = document.getElementById('posGrid');
 
     function enableDownloads() {
       svgBtn.disabled = false;
@@ -1397,7 +1405,11 @@
 
     function updateShareUrl() {
       const newHash = stateToHash(getCurrentState());
-      history.replaceState(null, '', window.location.pathname + window.location.search + newHash);
+      try {
+        history.replaceState(null, '', window.location.pathname + window.location.search + newHash);
+      } catch {
+        window.location.hash = newHash;
+      }
     }
 
     shareBtn.addEventListener('click', () => {
@@ -1406,7 +1418,7 @@
         const original = shareBtn.textContent;
         shareBtn.textContent = '✓ URL copiada';
         setTimeout(() => { shareBtn.textContent = original; }, 1500);
-      });
+      }).catch(() => {});
     });
 
     function applyState(state) {
@@ -1538,24 +1550,52 @@
     }
 
     function saveFavorites(favs) {
-      localStorage.setItem(FAV_KEY, JSON.stringify(favs));
+      try {
+        localStorage.setItem(FAV_KEY, JSON.stringify(favs));
+      } catch {
+        /* almacenamiento no disponible (modo privado, cuota) — ignorar */
+      }
     }
 
     function renderVariationsFromFavorite(fav) {
       variationsEl.innerHTML = '';
       variationsEl.classList.add('visible');
       const base = fav.state;
+
+      // Snapshot del estado de UI actual para restaurarlo tras el render
+      const prev = {
+        W, H,
+        fadeChecked: fadeToggle.checked,
+        fadeSide,
+        fadeIntensity,
+        focalOverride,
+        brand: { ...BRAND },
+      };
+
+      // Aplicar el estado real del favorito (paleta, fade, foco, dimensiones)
+      // para que los thumbnails representen lo que se cargará al hacer click.
+      const favBrand = { ...DEFAULT_BRAND };
+      if (base.brand) Object.assign(favBrand, base.brand);
+      if (base.p) favBrand.primary = '#' + base.p.toUpperCase();
+      if (base.b1) favBrand.bgSoft1 = '#' + base.b1.toUpperCase();
+      if (base.b2) favBrand.bgSoft2 = '#' + base.b2.toUpperCase();
+      if (base.a) favBrand.accent = '#' + base.a.toUpperCase();
+      Object.assign(BRAND, favBrand);
+
+      fadeToggle.checked = base.fade !== 'none';
+      fadeSide = base.fade === 'none' ? 'bottom' : (base.fade || 'bottom');
+      fadeIntensity = base.intensity || base.int || 'medium';
+      W = parseInt(base.w, 10) || W;
+      H = parseInt(base.h, 10) || H;
+      setFocalPosition(base.pos || 'auto');
+
       for (let i = 0; i < 6; i++) {
         const seed = generateSeed();
         const v = document.createElement('div');
         v.className = 'variation';
         v.setAttribute('role', 'button');
         v.setAttribute('aria-label', `Variación ${seed} de "${fav.name}"`);
-        const savedW = W, savedH = H;
-        W = parseInt(base.w, 10) || savedW;
-        H = parseInt(base.h, 10) || savedH;
         renderInto(v, base.style || 'random', seed);
-        W = savedW; H = savedH;
         const seedLabel = document.createElement('span');
         seedLabel.className = 'v-seed';
         seedLabel.textContent = seed;
@@ -1569,6 +1609,14 @@
         });
         variationsEl.appendChild(v);
       }
+
+      // Restaurar el estado de UI previo
+      W = prev.W; H = prev.H;
+      fadeToggle.checked = prev.fadeChecked;
+      fadeSide = prev.fadeSide;
+      fadeIntensity = prev.fadeIntensity;
+      focalOverride = prev.focalOverride;
+      Object.assign(BRAND, prev.brand);
     }
 
     function renderFavorites() {
@@ -1582,9 +1630,12 @@
       favs.forEach((f, idx) => {
         const item = document.createElement('div');
         item.className = 'fav-item';
+        const name = f.name.replace(/[&<>"']/g, ch => (
+          { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+        ));
         item.innerHTML = `
           <div class="fav-name" title="Cargar este fondo">
-            ${f.name}
+            ${name}
             <div class="fav-meta">${f.state.style || ''} · ${f.state.seed || ''}</div>
           </div>
           <button title="Crear variaciones" data-var="${idx}">❤️</button>
