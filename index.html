@@ -1526,6 +1526,104 @@
 
     syncColorInputsFromBrand();
 
+    const FAV_KEY = 'bodasnet-bg-favorites';
+    const favListEl = document.getElementById('favList');
+
+    function loadFavorites() {
+      try {
+        return JSON.parse(localStorage.getItem(FAV_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveFavorites(favs) {
+      localStorage.setItem(FAV_KEY, JSON.stringify(favs));
+    }
+
+    function renderVariationsFromFavorite(fav) {
+      variationsEl.innerHTML = '';
+      variationsEl.classList.add('visible');
+      const base = fav.state;
+      for (let i = 0; i < 6; i++) {
+        const seed = generateSeed();
+        const v = document.createElement('div');
+        v.className = 'variation';
+        v.setAttribute('role', 'button');
+        v.setAttribute('aria-label', `Variación ${seed} de "${fav.name}"`);
+        const savedW = W, savedH = H;
+        W = parseInt(base.w, 10) || savedW;
+        H = parseInt(base.h, 10) || savedH;
+        renderInto(v, base.style || 'random', seed);
+        W = savedW; H = savedH;
+        const seedLabel = document.createElement('span');
+        seedLabel.className = 'v-seed';
+        seedLabel.textContent = seed;
+        v.appendChild(seedLabel);
+        v.addEventListener('click', () => {
+          const apply = { ...base, seed };
+          applyState(apply);
+          enableDownloads();
+          variationsEl.classList.remove('visible');
+          document.getElementById('preview').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        variationsEl.appendChild(v);
+      }
+    }
+
+    function renderFavorites() {
+      const favs = loadFavorites();
+      if (favs.length === 0) {
+        favListEl.innerHTML = '<div class="favorites-empty">Aún no has guardado ningún favorito. Genera un fondo y pulsa <strong>⭐ Guardar en favoritos</strong>.</div>';
+        return;
+      }
+      favListEl.innerHTML = '<div class="fav-list"></div>';
+      const list = favListEl.querySelector('.fav-list');
+      favs.forEach((f, idx) => {
+        const item = document.createElement('div');
+        item.className = 'fav-item';
+        item.innerHTML = `
+          <div class="fav-name" title="Cargar este fondo">
+            ${f.name}
+            <div class="fav-meta">${f.state.style || ''} · ${f.state.seed || ''}</div>
+          </div>
+          <button title="Crear variaciones" data-var="${idx}">❤️</button>
+          <button title="Eliminar" data-del="${idx}">🗑</button>
+        `;
+        item.querySelector('.fav-name').addEventListener('click', () => applyState(f.state));
+        item.querySelector('[data-var]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          renderVariationsFromFavorite(f);
+        });
+        item.querySelector('[data-del]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (confirm(`¿Eliminar "${f.name}"?`)) {
+            const all = loadFavorites();
+            all.splice(idx, 1);
+            saveFavorites(all);
+            renderFavorites();
+          }
+        });
+        list.appendChild(item);
+      });
+    }
+
+    saveFavBtn.addEventListener('click', () => {
+      const name = prompt('Nombre para este fondo (ej: "Hero promo ES enero"):');
+      if (!name) return;
+      const favs = loadFavorites();
+      favs.unshift({ name: name.trim(), state: getCurrentState(), savedAt: Date.now() });
+      saveFavorites(favs);
+      renderFavorites();
+    });
+
+    const urlState = hashToState();
+    if (urlState && urlState.seed) {
+      applyState(urlState);
+    }
+
+    renderFavorites();
+
     console.log('BG Generator — init');
   </script>
 </body>
