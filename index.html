@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bodas.net — Background Generator</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎨</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --brand-primary: #F76C6F;
+      --brand-bg-soft-1: #FFEDEC;
+      --brand-bg-soft-2: #FFF3ED;
+      --brand-accent: #FFC665;
+      --ink: #2A1A1F;
+      --ink-soft: #6B5B5F;
+      --line: #F0DCD9;
+      --white: #FFFFFF;
+      --shadow-sm: 0 2px 8px rgba(42, 26, 31, 0.06);
+      --shadow-md: 0 8px 24px rgba(42, 26, 31, 0.10);
+      --radius-card: 14px;
+      --radius-pill: 999px;
+      --font-serif: 'Fraunces', Georgia, serif;
+      --font-sans: 'Manrope', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--brand-bg-soft-2) 0%, var(--brand-bg-soft-1) 100%);
+      background-attachment: fixed;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .app-header { text-align: center; margin-bottom: 8px; }
+
+    .eyebrow {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--white);
+      border: 1px solid var(--line);
+      color: var(--brand-primary);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .app-header h1 {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(32px, 5vw, 48px);
+      margin: 16px 0 8px;
+      line-height: 1.1;
+    }
+
+    .app-header h1 .accent { color: var(--brand-primary); font-style: italic; }
+
+    .app-header .subtitle { color: var(--ink-soft); font-size: 16px; margin: 0; }
+
+    .style-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-pill);
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .style-btn {
+      flex: 1 1 auto;
+      min-width: 120px;
+      padding: 12px 18px;
+      border: none;
+      border-radius: var(--radius-pill);
+      background: transparent;
+      color: var(--ink-soft);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s ease, color .2s ease, box-shadow .2s ease;
+    }
+
+    .style-btn:hover { color: var(--ink); background: var(--brand-bg-soft-1); }
+
+    .style-btn.active {
+      background: var(--brand-primary);
+      color: var(--white);
+      box-shadow: 0 4px 14px rgba(247, 108, 111, 0.35);
+    }
+
+    .control-card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .control-label {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 18px;
+      line-height: 1.2;
+    }
+
+    .hint { color: var(--ink-soft); font-size: 13px; margin: 6px 0 16px; }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 12px 20px;
+      border-radius: var(--radius-pill);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .2s ease, opacity .2s ease, background .2s ease, border-color .2s ease, color .2s ease;
+    }
+
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--brand-primary);
+      color: var(--white);
+      box-shadow: 0 6px 18px rgba(247, 108, 111, 0.35);
+    }
+
+    .btn-secondary {
+      background: var(--white);
+      color: var(--ink);
+      border-color: var(--line);
+    }
+
+    .btn-secondary:hover:not(:disabled) { border-color: var(--brand-primary); color: var(--brand-primary); }
+
+    .dim-options { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .dim-btn {
+      flex: 1 1 150px;
+      padding: 10px 14px;
+      background: var(--brand-bg-soft-1);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+      line-height: 1.3;
+      transition: background .15s ease, border-color .15s ease, color .15s ease;
+    }
+
+    .dim-btn .dim-meta { display: block; font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+
+    .dim-btn:hover { border-color: var(--brand-primary); }
+
+    .dim-btn.active {
+      background: var(--brand-primary);
+      border-color: var(--brand-primary);
+      color: var(--white);
+    }
+
+    .dim-btn.active .dim-meta { color: rgba(255, 255, 255, 0.85); }
+
+    .preview-wrap { display: flex; flex-direction: column; gap: 10px; }
+
+    .preview {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .preview canvas,
+    .preview svg { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+    .preview-placeholder { color: var(--ink-soft); font-size: 16px; text-align: center; padding: 24px; }
+
+    .preview-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+
+    .seed { font-weight: 700; color: var(--brand-primary); font-variant-numeric: tabular-nums; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .variations {
+      display: none;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .variations.visible { display: grid; }
+
+    .variation {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform .15s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+
+    .variation:hover { transform: translateY(-2px); border-color: var(--brand-primary); box-shadow: var(--shadow-md); }
+
+    .variation canvas,
+    .variation svg { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+    .v-seed {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      padding: 3px 8px;
+      background: rgba(42, 26, 31, 0.6);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 999px;
+      letter-spacing: .04em;
+    }
+
+    .pos-wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+
+    .pos-auto { flex-shrink: 0; }
+
+    .pos-auto.active {
+      background: var(--brand-primary);
+      border-color: var(--brand-primary);
+      color: var(--white);
+    }
+
+    .pos-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      gap: 6px;
+    }
+
+    .pos-grid button {
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--brand-bg-soft-1);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 16px;
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: background .15s ease, color .15s ease, border-color .15s ease;
+    }
+
+    .pos-grid button:hover { border-color: var(--brand-primary); color: var(--ink); }
+
+    .pos-grid button.active {
+      background: var(--brand-primary);
+      border-color: var(--brand-primary);
+      color: var(--white);
+    }
+
+    .fade-main {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .fade-main input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--brand-primary);
+      cursor: pointer;
+    }
+
+    .fade-options { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 20px; }
+
+    .fade-group { display: flex; flex-direction: column; gap: 8px; }
+
+    .fade-group-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--ink-soft);
+    }
+
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .pill {
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--line);
+      background: var(--white);
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .15s ease, border-color .15s ease, color .15s ease;
+    }
+
+    .pill:hover { border-color: var(--brand-primary); color: var(--ink); }
+
+    .pill.active {
+      background: var(--brand-primary);
+      border-color: var(--brand-primary);
+      color: var(--white);
+    }
+
+    .colors-panel { padding: 0; overflow: hidden; }
+
+    .colors-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 20px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink);
+      text-align: left;
+    }
+
+    .colors-title { display: flex; align-items: center; gap: 8px; }
+
+    .tag {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--brand-bg-soft-1);
+      color: var(--brand-primary);
+    }
+
+    .chevron { font-size: 12px; color: var(--ink-soft); transition: transform .25s ease; }
+
+    .colors-panel.open .chevron { transform: rotate(180deg); }
+
+    .colors-body {
+      display: none;
+      padding: 0 20px 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .colors-panel.open .colors-body { display: block; }
+
+    .color-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 16px 0;
+    }
+
+    .color-field { display: flex; flex-direction: column; gap: 6px; }
+
+    .color-label { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+
+    .color-inputs { display: flex; align-items: center; gap: 8px; }
+
+    .color-inputs input[type="color"] {
+      width: 44px;
+      height: 36px;
+      padding: 2px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--white);
+      cursor: pointer;
+    }
+
+    .color-hex {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      text-transform: uppercase;
+    }
+
+    .color-hex:focus { outline: 2px solid var(--brand-primary); outline-offset: 1px; border-color: transparent; }
+
+    .reset-colors { width: 100%; }
+
+    .seed-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .seed-row input[type="text"] {
+      flex: 1;
+      min-width: 200px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .seed-row input[type="text"]:focus { outline: 2px solid var(--brand-primary); outline-offset: 1px; border-color: transparent; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+
+    .favorites h3 {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 24px;
+      margin: 8px 0 14px;
+    }
+
+    .fav-list-wrap {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .favorites-empty { color: var(--ink-soft); font-size: 14px; text-align: center; padding: 12px; }
+
+    .fav-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
+
+    .fav-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--brand-bg-soft-1);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+
+    .fav-name { flex: 1; cursor: pointer; font-weight: 700; font-size: 14px; min-width: 0; }
+
+    .fav-meta { font-weight: 500; font-size: 12px; color: var(--ink-soft); }
+
+    .fav-item button {
+      border: 1px solid var(--line);
+      background: var(--white);
+      border-radius: 8px;
+      padding: 6px 8px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: border-color .15s ease;
+    }
+
+    .fav-item button:hover { border-color: var(--brand-primary); }
+
+    @media (max-width: 640px) {
+      .container { padding: 24px 16px 56px; }
+      .btn { padding: 10px 14px; font-size: 14px; }
+      .actions .btn { flex: 1 1 auto; }
+      .fav-list { grid-template-columns: 1fr 1fr; }
+      .color-grid { grid-template-columns: 1fr; }
+      .pos-grid button { width: 40px; height: 40px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <header class="app-header">
+      <div class="eyebrow">Internal tool · Bodas.net</div>
+      <h1>Generador de <span class="accent">backgrounds</span></h1>
+      <p class="subtitle">Fondos SVG para tus landing pages de Unbounce, listos para descargar.</p>
+    </header>
+
+    <section class="style-selector" role="tablist" aria-label="Estilo de fondo">
+      <button class="style-btn active" role="tab" aria-selected="true" data-style="random">🎲 Aleatorio</button>
+      <button class="style-btn" role="tab" aria-selected="false" data-style="mesh">🌅 Mesh suave</button>
+      <button class="style-btn" role="tab" aria-selected="false" data-style="shapes">🔵 Formas</button>
+      <button class="style-btn" role="tab" aria-selected="false" data-style="patterns">▦ Patrones</button>
+    </section>
+
+    <section class="control-card">
+      <div class="control-label">📐 Dimensiones</div>
+      <p class="hint">Tamaño del fondo — debe coincidir con tu módulo en Unbounce</p>
+      <div class="dim-options" id="dimOptions" role="group" aria-label="Dimensiones">
+        <button class="dim-btn active" data-w="1920" data-h="1080">Hero XL<span class="dim-meta">1920 × 1080</span></button>
+        <button class="dim-btn" data-w="1920" data-h="800">Hero<span class="dim-meta">1920 × 800</span></button>
+        <button class="dim-btn" data-w="1920" data-h="600">Banner<span class="dim-meta">1920 × 600</span></button>
+        <button class="dim-btn" data-w="1920" data-h="400">Slim<span class="dim-meta">1920 × 400</span></button>
+        <button class="dim-btn" data-w="768" data-h="1024">Móvil<span class="dim-meta">768 × 1024</span></button>
+      </div>
+    </section>
+
+    <section class="preview-wrap">
+      <div class="preview" id="preview">
+        <span class="preview-placeholder">Pulsa <strong>Generar</strong> para crear tu primer background.</span>
+      </div>
+      <div class="preview-meta">
+        <span id="dimsMeta">1920 × 1080</span>
+        <span>Semilla: <span class="seed" id="seedLabel">—</span></span>
+      </div>
+    </section>
+
+    <section class="actions">
+      <button id="generateBtn" class="btn btn-primary">✨ Generar</button>
+      <button id="generate4Btn" class="btn btn-secondary">🎲 4 variaciones</button>
+      <button id="downloadSvg" class="btn btn-secondary" disabled>⬇ Descargar SVG</button>
+    </section>
+
+    <section id="variations" class="variations" aria-label="Variaciones"></section>
+
+    <section class="control-card">
+      <div class="control-label">🎯 Posición del foco</div>
+      <p class="hint">Dónde concentrar la luz o el color principal</p>
+      <div class="pos-wrap">
+        <button id="posAuto" class="btn btn-secondary pos-auto active">Auto</button>
+        <div id="posGrid" class="pos-grid" role="group" aria-label="Posición del foco">
+          <button data-pos="tl" aria-label="Arriba izquierda">↖</button>
+          <button data-pos="t" aria-label="Arriba">↑</button>
+          <button data-pos="tr" aria-label="Arriba derecha">↗</button>
+          <button data-pos="l" aria-label="Izquierda">←</button>
+          <button data-pos="c" aria-label="Centro">●</button>
+          <button data-pos="r" aria-label="Derecha">→</button>
+          <button data-pos="bl" aria-label="Abajo izquierda">↙</button>
+          <button data-pos="b" aria-label="Abajo">↓</button>
+          <button data-pos="br" aria-label="Abajo derecha">↘</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="control-card">
+      <label class="fade-main">
+        <input type="checkbox" id="fadeToggle" checked>
+        <span>🌫 Difuminar bordes a blanco</span>
+      </label>
+      <p class="hint">Suaviza los bordes del fondo para integrarse con tu página</p>
+      <div id="fadeOptions" class="fade-options">
+        <div class="fade-group">
+          <span class="fade-group-label">Lado</span>
+          <div class="pill-group" role="group" aria-label="Lado del difuminado">
+            <button class="pill" data-fade="top">↑ Arriba</button>
+            <button class="pill active" data-fade="bottom">↓ Abajo</button>
+            <button class="pill" data-fade="both">↕ Ambos</button>
+          </div>
+        </div>
+        <div class="fade-group">
+          <span class="fade-group-label">Intensidad</span>
+          <div class="pill-group" role="group" aria-label="Intensidad del difuminado">
+            <button class="pill" data-intensity="short">Corto</button>
+            <button class="pill active" data-intensity="medium">Medio</button>
+            <button class="pill" data-intensity="long">Largo</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="control-card colors-panel" id="colorsPanel">
+      <button type="button" class="colors-header" id="colorsHeader" aria-expanded="false" aria-controls="colorsBody">
+        <span class="colors-title">🎨 Colores personalizados <span class="tag">co-brand</span></span>
+        <span class="chevron">▼</span>
+      </button>
+      <div class="colors-body" id="colorsBody">
+        <div class="color-grid">
+          <div class="color-field">
+            <label class="color-label" for="color-primary">Primary</label>
+            <div class="color-inputs">
+              <input type="color" id="color-primary" data-color-key="primary" value="#F76C6F">
+              <input type="text" class="color-hex" data-color-text="primary" value="#F76C6F" maxlength="7" spellcheck="false">
+            </div>
+          </div>
+          <div class="color-field">
+            <label class="color-label" for="color-bgsoft1">BG Soft 1</label>
+            <div class="color-inputs">
+              <input type="color" id="color-bgsoft1" data-color-key="bgSoft1" value="#FFEDEC">
+              <input type="text" class="color-hex" data-color-text="bgSoft1" value="#FFEDEC" maxlength="7" spellcheck="false">
+            </div>
+          </div>
+          <div class="color-field">
+            <label class="color-label" for="color-bgsoft2">BG Soft 2</label>
+            <div class="color-inputs">
+              <input type="color" id="color-bgsoft2" data-color-key="bgSoft2" value="#FFF3ED">
+              <input type="text" class="color-hex" data-color-text="bgSoft2" value="#FFF3ED" maxlength="7" spellcheck="false">
+            </div>
+          </div>
+          <div class="color-field">
+            <label class="color-label" for="color-accent">Accent</label>
+            <div class="color-inputs">
+              <input type="color" id="color-accent" data-color-key="accent" value="#FFC665">
+              <input type="text" class="color-hex" data-color-text="accent" value="#FFC665" maxlength="7" spellcheck="false">
+            </div>
+          </div>
+        </div>
+        <button id="resetColorsBtn" class="btn btn-secondary reset-colors">↺ Restaurar Bodas.net</button>
+      </div>
+    </section>
+
+    <section class="control-card">
+      <label class="control-label" for="seedInput">🔑 Reproducir un fondo:</label>
+      <p class="hint">Pega una semilla para regenerar un fondo exacto</p>
+      <div class="seed-row">
+        <input type="text" id="seedInput" placeholder="Ej: A7F3K" autocomplete="off" spellcheck="false">
+        <button id="loadSeedBtn" class="btn btn-secondary">Cargar</button>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <button id="shareUrlBtn" class="btn btn-secondary" disabled>🔗 Copiar URL para compartir</button>
+      <button id="saveFavBtn" class="btn btn-secondary" disabled>⭐ Guardar en favoritos</button>
+    </section>
+
+    <section class="favorites">
+      <h3>⭐ Mis favoritos</h3>
+      <div id="favList" class="fav-list-wrap">
+        <div class="favorites-empty">Aún no has guardado ningún favorito. Genera un fondo y pulsa <strong>⭐ Guardar en favoritos</strong>.</div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    console.log('BG Generator — init');
+  </script>
+</body>
+</html>
