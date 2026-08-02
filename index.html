@@ -1473,6 +1473,59 @@
       }
     }
 
+    const colorsPanel = document.getElementById('colorsPanel');
+    const colorsHeader = document.getElementById('colorsHeader');
+    colorsHeader.addEventListener('click', () => colorsPanel.classList.toggle('open'));
+
+    function syncColorInputsFromBrand() {
+      document.querySelectorAll('[data-color-key]').forEach(input => {
+        input.value = BRAND[input.dataset.colorKey];
+      });
+      document.querySelectorAll('[data-color-text]').forEach(input => {
+        input.value = BRAND[input.dataset.colorText];
+      });
+    }
+
+    function normalizeHex(value) {
+      let v = value.trim().toUpperCase();
+      if (!v.startsWith('#')) v = '#' + v;
+      return /^#[0-9A-F]{6}$/.test(v) ? v : null;
+    }
+
+    document.querySelectorAll('[data-color-key]').forEach(input => {
+      input.addEventListener('input', () => {
+        const key = input.dataset.colorKey;
+        BRAND[key] = input.value.toUpperCase();
+        const text = document.querySelector(`[data-color-text="${key}"]`);
+        if (text) text.value = BRAND[key];
+        rerenderCurrent();
+      });
+    });
+
+    document.querySelectorAll('[data-color-text]').forEach(input => {
+      input.addEventListener('change', () => {
+        const key = input.dataset.colorText;
+        const hex = normalizeHex(input.value);
+        if (hex) {
+          BRAND[key] = hex;
+          input.value = hex;
+          const picker = document.querySelector(`[data-color-key="${key}"]`);
+          if (picker) picker.value = hex;
+          rerenderCurrent();
+        } else {
+          input.value = BRAND[key];
+        }
+      });
+    });
+
+    document.getElementById('resetColorsBtn').addEventListener('click', () => {
+      Object.assign(BRAND, DEFAULT_BRAND);
+      syncColorInputsFromBrand();
+      rerenderCurrent();
+    });
+
+    syncColorInputsFromBrand();
+
     console.log('BG Generator — init');
   </script>
 </body>
