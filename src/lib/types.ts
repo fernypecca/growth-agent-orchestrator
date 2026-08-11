@@ -20,9 +20,20 @@ export type NewsItem = {
   snippet: string;
 };
 
+export type CoverageSignal =
+  | "pricing"
+  | "funding"
+  | "product-launch"
+  | "layoffs"
+  | "decline"
+  | "growth"
+  | "leadership"
+  | "other";
+
 export type CoverageSummary = {
   competitor: string;
   summary: string;
+  signal: CoverageSignal;
   items: NewsItem[];
 };
 
@@ -59,9 +70,19 @@ export type OrchestrateInput = {
   };
 };
 
+export type AdCreative = {
+  platform: "Meta" | "Google";
+  channel: string;
+  hook: string;
+  body: string[];
+  cta: string;
+  angle: string;
+};
+
 export type OrchestrateResult = {
   ads: Ad[];
   coverage: CoverageSummary[];
   battlecards: Battlecard[];
   sequences: OutboundSequence;
+  adcreative: AdCreative[];
 };

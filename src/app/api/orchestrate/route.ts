@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { scrapeAds } from "@/lib/agents/adScraper";
 import { summarizeCoverage } from "@/lib/agents/mediaSummarizer";
-import { writeBattlecards } from "@/lib/agents/battlecardWriter";
+import { writeBattlecard } from "@/lib/agents/battlecardWriter";
 import { draftOutbound } from "@/lib/agents/outboundDrafter";
+import { writeAdCreative } from "@/lib/agents/adCreativeWriter";
+import { reviewBattlecards, reviewOutbound } from "@/lib/agents/qualityControl";
 import type { OrchestrateInput } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -69,7 +71,7 @@ export async function POST(req: Request) {
         }
       };
       try {
-        send("status", { step: "sources", label: "Scraping ads & fetching coverage" });
+        send("status", { step: "intel", label: "Scraping competitor ads & coverage" });
         const [ads, coverage] = await Promise.all([
           scrapeAds(input.competitors),
           summarizeCoverage(input),
@@ -77,13 +79,38 @@ export async function POST(req: Request) {
         send("ads", ads);
         send("coverage", coverage);
 
-        send("status", { step: "battlecards", label: "Writing battlecards" });
-        const battlecards = await writeBattlecards(input.brand, ads);
+        send("status", { step: "battlecards", label: "Writing battlecards per competitor" });
+        let battlecards = await Promise.all(
+          input.competitors.map((c) =>
+            writeBattlecard(input.brand, c, ads.filter((a) => a.competitor === c)),
+          ),
+        );
         send("battlecards", battlecards);
 
+        send("status", { step: "qc-battlecards", label: "Reviewing battlecards" });
+        const battlecardReview = await reviewBattlecards(input.brand, battlecards, ads);
+        if (battlecardReview.verdict === "revise" && battlecardReview.issues.length > 0) {
+          battlecards = await Promise.all(
+            battlecards.map((c) =>
+              writeBattlecard(input.brand, c.competitor, ads.filter((a) => a.competitor === c.competitor), battlecardReview.issues.join("\n")),
+            ),
+          );
+          send("battlecards", battlecards);
+        }
+
+        send("status", { step: "adcreative", label: "Drafting our ad creative" });
+        const adcreative = await writeAdCreative(input.brand, battlecards);
+        send("adcreative", adcreative);
+
         send("status", { step: "outbound", label: "Drafting outbound sequences" });
-        const sequences = await draftOutbound(input.persona, battlecards);
+        let sequences = await draftOutbound(input.persona, battlecards);
         send("sequences", sequences);
+
+        const outboundReview = await reviewOutbound(sequences);
+        if (outboundReview.verdict === "revise" && outboundReview.issues.length > 0) {
+          sequences = await draftOutbound(input.persona, battlecards, outboundReview.issues.join("\n"));
+          send("sequences", sequences);
+        }
 
         send("done", { ok: true });
       } catch (err) {
