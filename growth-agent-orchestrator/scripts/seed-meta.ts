@@ -6,7 +6,8 @@ import { extractAdsFromPayload } from "../src/lib/sources/meta";
 import type { Ad } from "../src/lib/types";
 
 const DEBUG_PAYLOAD_PATH = process.env.SEED_DEBUG_PAYLOAD ?? "";
-const COMPETITORS = (process.env.SEED_COMPETITORS ?? "HubSpot,Salesloft,Outreach")
+const ALLOW_KEYWORD_FALLBACK = process.env.SEED_ALLOW_KEYWORD_FALLBACK === "1";
+const COMPETITORS = (process.env.SEED_COMPETITORS ?? "HubSpot,Salesforce,ClickUp")
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean);
@@ -110,17 +111,20 @@ async function main() {
     const viaPage = resolved
       ? await scrapeCompetitor(page, competitor, PAGE_URL(resolved.page_id))
       : [];
-    const selected =
-      viaPage.length > 0
-        ? viaPage
-        : await scrapeCompetitor(page, competitor, KEYWORD_URL(competitor));
-    if (viaPage.length === 0) {
+    if (viaPage.length > 0) {
+      ads.push(...viaPage);
+    } else if (ALLOW_KEYWORD_FALLBACK) {
       console.warn(
         `[${competitor}] page search returned no ads (page name mismatch or no active ads) — falling back to keyword search`,
       );
+      const viaKeyword = await scrapeCompetitor(page, competitor, KEYWORD_URL(competitor));
+      ads.push(...viaKeyword);
+    } else {
+      console.warn(
+        `[${competitor}] page search returned no ads — skipping. Set SEED_ALLOW_KEYWORD_FALLBACK=1 to allow (mislabeled) keyword results.`,
+      );
     }
-    console.log(`[${competitor}] ${selected.length} ads extracted`);
-    ads.push(...selected);
+    console.log(`[${competitor}] ${viaPage.length} ads extracted (page search)`);
   }
   await browser.close();
   const cache = { generatedAt: new Date().toISOString(), ads };
