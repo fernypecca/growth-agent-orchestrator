@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+  <title>Google News</title>
+  <item>
+    <title>Salesloft raises $100M</title>
+    <link>https://example.com/salesloft</link>
+    <pubDate>Mon, 03 Aug 2026 12:00:00 GMT</pubDate>
+    <source url="https://example.com">Example News</source>
+    <description>Salesloft announced a new funding round...</description>
+  </item>
+</channel>
+</rss>
