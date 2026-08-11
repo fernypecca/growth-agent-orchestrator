@@ -1,4 +1,8 @@
+"use client";
+
+import { useRef, useState } from "react";
 import type { AnalyzeResult } from "@/lib/types";
+import { overallScore, toMarkdown } from "@/lib/client-utils";
 import ScoreBlock from "./ScoreBlock";
 import Dimensions from "./Dimensions";
 import Evidence from "./Evidence";
@@ -9,15 +13,67 @@ type Props = {
   result: AnalyzeResult;
 };
 
-function overallScore(scores: AnalyzeResult["report"]["scores"]): number {
-  return Math.round((scores.icp + scores.valueProp + scores.trust + scores.conversion) / 4);
-}
-
 export default function Report({ result }: Props) {
   const { report } = result;
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  function handleCopy() {
+    if (typeof navigator === "undefined" || !navigator.clipboard) return;
+    navigator.clipboard.writeText(toMarkdown(result)).then(
+      () => {
+        setCopied(true);
+        if (timerRef.current) window.clearTimeout(timerRef.current);
+        timerRef.current = window.setTimeout(() => setCopied(false), 2000);
+      },
+      () => {
+        /* clipboard denied — fallback silent */
+      },
+    );
+  }
 
   return (
     <div className="report">
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "1rem",
+          marginBottom: "1.2rem",
+        }}
+      >
+        <p
+          style={{
+            fontSize: "0.95rem",
+            fontWeight: 600,
+            color: "var(--ink-2)",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {result.url}
+        </p>
+        <button
+          type="button"
+          onClick={handleCopy}
+          style={{
+            flex: "none",
+            border: "1px solid var(--line)",
+            background: copied ? "var(--green-wash)" : "var(--bg)",
+            color: copied ? "var(--green)" : "var(--ink)",
+            borderRadius: 10,
+            padding: "0.4rem 0.9rem",
+            fontSize: "0.82rem",
+            fontWeight: 600,
+            cursor: "pointer",
+          }}
+        >
+          {copied ? "Copied" : "Copy as markdown"}
+        </button>
+      </div>
+
       {result.spa && (
         <div className="banner" role="status">
           SPA detected — some signals may be missed.
