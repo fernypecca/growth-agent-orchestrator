@@ -28,6 +28,7 @@ vi.mock("@/lib/sources/meta", () => ({
 }));
 
 import { scrapeAds } from "@/lib/agents/adScraper";
+import { scrapeGoogleAds } from "@/lib/sources/google-ads";
 
 describe("adScraper", () => {
   it("merges google + meta ads per competitor", async () => {
@@ -35,5 +36,12 @@ describe("adScraper", () => {
     expect(ads).toHaveLength(2);
     expect(ads.some((a) => a.source === "google-ctc")).toBe(true);
     expect(ads.some((a) => a.source === "meta-cache")).toBe(true);
+  });
+
+  it("returns the other source's ads when one source rejects", async () => {
+    vi.mocked(scrapeGoogleAds).mockRejectedValue(new Error("boom"));
+    const ads = await scrapeAds(["Acme"]);
+    expect(ads).toHaveLength(1);
+    expect(ads[0].source).toBe("meta-cache");
   });
 });
