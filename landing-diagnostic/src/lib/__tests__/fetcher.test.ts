@@ -25,6 +25,10 @@ describe("normalizeUrl", () => {
   it("rejects junk without a host", () => {
     expect(normalizeUrl("not a url at all")).toBeNull();
   });
+
+  it("rejects credential-looking input like mailto", () => {
+    expect(normalizeUrl("mailto:a@b.com")).toBeNull();
+  });
 });
 
 describe("fetchHtml", () => {

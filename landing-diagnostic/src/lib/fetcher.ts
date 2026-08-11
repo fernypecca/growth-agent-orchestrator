@@ -14,6 +14,7 @@ export function normalizeUrl(raw: string): string | null {
     const parsed = new URL(u);
     if (!["http:", "https:"].includes(parsed.protocol)) return null;
     if (!parsed.hostname.includes(".")) return null;
+    if (parsed.username || parsed.password) return null;
     return parsed.toString();
   } catch {
     return null;
