@@ -38,7 +38,7 @@ export default function Home() {
   const [role, setRole] = useState(DEFAULT_INPUT.persona.role);
   const [companySize, setCompanySize] = useState(DEFAULT_INPUT.persona.companySize);
   const [painPoints, setPainPoints] = useState(DEFAULT_INPUT.persona.painPoints);
-  const [channels, setChannels] = useState(DEFAULT_INPUT.persona.channels);
+  const [channels] = useState(DEFAULT_INPUT.persona.channels);
   const [state, setState] = useState<State>({ ads: [], coverage: [], battlecards: [], sequences: { persona: "", steps: [] }, loading: false });
 
   async function run() {
