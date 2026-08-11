@@ -40,7 +40,7 @@ export async function complete<T = string>(opts: CompleteOptions): Promise<T> {
   const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   try {
     return JSON.parse(cleaned) as T;
-  } catch (err) {
+  } catch {
     throw new Error(`LLM returned invalid JSON: ${text.slice(0, 200)}`);
   }
 }
