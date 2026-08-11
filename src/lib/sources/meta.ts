@@ -17,7 +17,7 @@ export function loadMetaAdsCache(): MetaCache {
     // Fall back to the JSON bundled at build time (works on Vercel serverless).
     return {
       generatedAt: bundledCache.generatedAt ?? "",
-      ads: Array.isArray(bundledCache.ads) ? bundledCache.ads : [],
+      ads: Array.isArray(bundledCache.ads) ? (bundledCache.ads as Ad[]) : [],
     };
   }
 }
@@ -74,28 +74,80 @@ async function scrapeViaPlaywright(competitor: string): Promise<Ad[]> {
   }
 }
 
+const CARD_MARKER = '<div class="x1plvlek xryxfnj x1gzqxud';
+const KNOWN_LABELS = [
+  "Active",
+  "Inactive",
+  "See ad details",
+  "Open Dropdown",
+  "This ad has multiple versions",
+  "Sponsored",
+  "Learn More",
+  "Platforms",
+  "Ads about social issues, elections or politics",
+];
+
+function stripTags(s: string): string {
+  return s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export function extractAdsFromPayload(html: string, competitor: string): Ad[] {
-  const blocks = html.split(/<div class="[^"]*_7jvw[^"]*"/).slice(1);
+  const blocks = html.split(CARD_MARKER).slice(1);
   if (blocks.length === 0) {
-    console.warn(`[meta] no ad blocks matched for "${competitor}" — DOM may have changed`);
+    console.warn(
+      `[meta] no ad card container (x1plvlek/xryxfnj/x1gzqxud) matched for "${competitor}" — DOM may have changed`,
+    );
+    return [];
   }
-  return blocks.slice(0, 25).map((block) => {
-    const strip = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-    const text = strip(block);
-    const headlineMatch = block.match(/<a[^>]*class="[^"]*x1i10hfl[^"]*"[^>]*>([\s\S]*?)<\/a>/);
-    const headline = headlineMatch ? strip(headlineMatch[1]) : text.slice(0, 80);
-    return {
+  const ads: Ad[] = [];
+  for (const block of blocks) {
+    const text = stripTags(block);
+    if (!text.includes("Sponsored") && !text.includes("Library ID")) continue;
+    const pageLink = block.match(
+      /<a[^>]*href="https:\/\/www\.facebook\.com\/[^"]+"[^>]*>([\s\S]*?)<\/a>/,
+    );
+    const pageName = pageLink ? stripTags(pageLink[1]) : competitor;
+    const links = [...block.matchAll(/<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
+    const ctaLink = links[links.length - 1];
+    const cta = ctaLink ? stripTags(ctaLink[2]) : "";
+    let displayUrl = competitor;
+    if (ctaLink) {
+      const match = ctaLink[1].match(/[?&]u=([^&]+)/);
+      if (ctaLink[1].startsWith("https://l.facebook.com/l.php?u=") && match) {
+        try {
+          displayUrl = decodeURIComponent(match[1]);
+        } catch {
+          displayUrl = match[1];
+        }
+      }
+    }
+    let body = text.split("Sponsored").slice(1).join(" ");
+    const ctaHeadline = cta.replace(/\s+Learn More$/i, "");
+    for (const frag of [cta, ctaHeadline, "Learn More"]) {
+      if (frag) body = body.replace(new RegExp(escapeRegex(frag), "g"), " ");
+    }
+    for (const label of KNOWN_LABELS) {
+      body = body.replace(new RegExp(`\\s*${escapeRegex(label)}\\s*`, "g"), " ");
+    }
+    body = body.replace(/\s+/g, " ").trim();
+    const startDateMatch = text.match(/Started running on\s+([A-Za-z]{3}\s+\d{1,2},\s+\d{4})/);
+    ads.push({
       source: "meta-scraper" as const,
       competitor,
       platform: "Meta (Facebook/Instagram)",
-      headline,
-      body: [text].filter(Boolean),
-      cta: "",
-      displayUrl: competitor,
-      startDate: undefined,
+      headline: body.slice(0, 120) || pageName,
+      body: [body].filter(Boolean),
+      cta: cta.replace(/\s+Learn More$/i, ""),
+      displayUrl,
+      startDate: startDateMatch ? startDateMatch[1] : undefined,
       endDate: undefined,
-    };
-  });
+    });
+  }
+  return ads.slice(0, 25);
 }
 
 export async function getMetaAds(competitors: string[]): Promise<Ad[]> {
