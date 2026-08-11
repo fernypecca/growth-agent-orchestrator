@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Growth Agent Orchestrator
 
-## Getting Started
+AI agent orchestration MVP for growth marketing: agents that scrape competitor ads,
+summarize media coverage, rewrite brand battlecards, and draft personalized outbound
+sequences. Built with Next.js + Anthropic Claude. Deploys to Vercel.
 
-First, run the development server:
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # add ANTHROPIC_API_KEY
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Seed real Meta ads (optional, local)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Populates `data/meta-ads-cache.json` with real ads from the Meta Ad Library via
+Playwright, using page search so each competitor's OWN ads are captured. The
+committed cache keeps the deployed demo working without a Meta token.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npx playwright install chromium
+npm run seed:meta
+# optional: SEED_COMPETITORS="HubSpot,Salesforce" npm run seed:meta
+# keyword fallback is opt-in: SEED_ALLOW_KEYWORD_FALLBACK=1 npm run seed:meta
+```
 
-## Learn More
+## How it works
 
-To learn more about Next.js, take a look at the following resources:
+- `/api/orchestrate` streams NDJSON events: `ads` → `coverage` → `battlecards` → `sequences`.
+- Meta ads fall back: official API (if `META_AD_LIBRARY_TOKEN`) → Playwright (local,
+  if `META_SCRAPE_ENABLED`) → committed cache.
+- Google Ads are scraped live from the Google Ads Transparency Center.
+- Media coverage comes from Google News RSS.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Env vars
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Var | Required | Purpose |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | yes | LLM calls |
+| `ANTHROPIC_FAST_MODEL` | no | default `claude-haiku-4-5` |
+| `ANTHROPIC_SMART_MODEL` | no | default `claude-sonnet-4-5` |
+| `META_AD_LIBRARY_TOKEN` | no | official Meta Ad Library API |
+| `GATC_REGION` | no | Google ATC region code (default US) |
 
-## Deploy on Vercel
+## Tests
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm test
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy
+
+Push to GitHub → import in Vercel → add `ANTHROPIC_API_KEY` to project env → deploy.
