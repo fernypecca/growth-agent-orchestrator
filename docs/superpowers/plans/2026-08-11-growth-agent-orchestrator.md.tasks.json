@@ -1,0 +1,90 @@
+{
+  "planPath": "docs/superpowers/plans/2026-08-11-growth-agent-orchestrator.md",
+  "tasks": [
+    {
+      "id": 1,
+      "subject": "Task 1: Scaffold Next.js app + deps + gitignore + env",
+      "status": "pending",
+      "description": "**Goal:** Working Next.js TypeScript + Tailwind skeleton with all dependencies and env plumbing.\n\n**Files:**\n- Create: growth-agent-orchestrator/ (scaffold)\n- Create: growth-agent-orchestrator/.gitignore\n- Create: growth-agent-orchestrator/.env.example\n- Create: growth-agent-orchestrator/.env.local\n- Modify: growth-agent-orchestrator/package.json (scripts: test)\n\n**Acceptance Criteria:**\n- npm run build passes with zero errors\n- npm run dev renders the default page\n- .env.local gitignored, .env.example committed\n\n**Verify:** cd growth-agent-orchestrator && npm run build\n\n```json:metadata\n{\"files\": [\"growth-agent-orchestrator/package.json\", \"growth-agent-orchestrator/.gitignore\", \"growth-agent-orchestrator/.env.example\", \"growth-agent-orchestrator/.env.local\"], \"verifyCommand\": \"npm run build\", \"acceptanceCriteria\": [\"npm run build passes\", \"env files correct\"]}\n```"
+    },
+    {
+      "id": 2,
+      "subject": "Task 2: Shared types + abstract LLM layer",
+      "status": "pending",
+      "description": "**Goal:** lib/types.ts (all shared types) and lib/llm.ts (Claude abstraction with fast/smart model routing).\n\n**Files:**\n- Create: growth-agent-orchestrator/lib/types.ts\n- Create: growth-agent-orchestrator/lib/llm.ts\n- Create: growth-agent-orchestrator/lib/__tests__/llm.test.ts\n- Create: growth-agent-orchestrator/vitest.config.ts\n\n**Acceptance Criteria:**\n- complete() resolves model names from env with defaults\n- complete({json:true}) returns parsed JSON\n- Unit test passes with mocked Anthropic client\n\n**Verify:** npm test\n\n```json:metadata\n{\"files\": [\"growth-agent-orchestrator/lib/types.ts\", \"growth-agent-orchestrator/lib/llm.ts\", \"growth-agent-orchestrator/lib/__tests__/llm.test.ts\", \"growth-agent-orchestrator/vitest.config.ts\"], \"verifyCommand\": \"npm test\", \"acceptanceCriteria\": [\"llm tests pass\"]}\n```"
+    },
+    {
+      "id": 3,
+      "subject": "Task 3: Google Ads Transparency Center source",
+      "status": "pending",
+      "description": "**Goal:** lib/sources/google-ads.ts scrapes real competitor ads from the Google Ads Transparency Center JSON API.\n\n**Files:**\n- Create: growth-agent-orchestrator/lib/sources/google-ads.ts\n- Create: growth-agent-orchestrator/lib/sources/__tests__/google-ads.test.ts\n- Create: growth-agent-orchestrator/lib/sources/__tests__/fixtures/google-ctc.json\n\n**Acceptance Criteria:**\n- scrapeGoogleAds(competitor) returns Ad[] mapped defensively\n- Empty/malformed responses return [], never throw\n- Parser unit test passes against fixture\n\n**Verify:** npm test\n\n```json:metadata\n{\"files\": [\"growth-agent-orchestrator/lib/sources/google-ads.ts\"], \"verifyCommand\": \"npm test\", \"acceptanceCriteria\": [\"google-ads tests pass\"]}\n```"
+    },
+    {
+      "id": 4,
+      "subject": "Task 4: Meta ads source (3-layer fallback) + cache",
+      "status": "pending",
+      "description": "**Goal:** lib/sources/meta.ts returns real Meta ads with priority: official API (if token) -> Playwright (dev only) -> cache.\n\n**Files:**\n- Create: growth-agent-orchestrator/lib/sources/meta.ts\n- Create: growth-agent-orchestrator/lib/sources/__tests__/meta.test.ts\n- Create: growth-agent-orchestrator/data/meta-ads-cache.json (seed structure)\n\n**Acceptance Criteria:**\n- loadMetaAdsCache() reads and validates cache file\n- getMetaAds(competitors) returns Ad[]\n- Unit tests pass with fixture cache\n\n**Verify:** npm test\n\n```json:metadata\n{\"files\": [\"growth-agent-orchestrator/lib/sources/meta.ts\", \"growth-agent-orchestrator/data/meta-ads-cache.json\"], \"verifyCommand\": \"npm test\", \"acceptanceCriteria\": [\"meta tests pass\"]}\n```"
+    },
+    {
+      "id": 5,
+      "subject": "Task 5: Playwright seed script -> real Meta ads in cache",
+      "status": "pending",
+      "description": "**Goal:** scripts/seed-meta.ts scrapes real Meta Ad Library data and writes to data/meta-ads-cache.json.\n\n**Files:**\n- Create: growth-agent-orchestrator/scripts/seed-meta.ts\n- Modify: growth-agent-orchestrator/data/meta-ads-cache.json (populated by script)\n\n**Acceptance Criteria:**\n- Script runs locally and writes ads (even partial — logs warnings)\n- Cache file committed so demo works without token\n- Rerunning overwrites cache (idempotent)\n\n**Verify:** npm run seed:meta -> non-empty ads array in cache\n\n```json:metadata\n{\"files\": [\"growth-agent-orchestrator/scripts/seed-meta.ts\"], \"verifyCommand\": \"npm run seed:meta\", \"acceptanceCriteria\": [\"cache populated\"]}\n```"
+    },
+    {
+      "id": 6,
+      "subject": "Task 6: News source (Google News RSS)",
+      "status": "pending",
+      "description": "**Goal:** lib/sources/news.ts fetches Google News RSS and parses to NewsItem[].\n\n**Files:**\n- Create: growth-agent-orchestrator/lib/sources/news.ts\n- Create: growth-agent-orchestrator/lib/sources/__tests__/news.test.ts\n- Create: growth-agent-orchestrator/lib/sources/__tests__/fixtures/news-rss.xml\n\n**Acceptance Criteria:**\n- fetchNews(query) returns NewsItem[]\n- Malformed XML returns []\n- Parser unit test passes against fixture\n\n**Verify:** npm test\n\n```json:metadata\n{\"files\": [\"growth-agent-orchestrator/lib/sources/news.ts\"], \"verifyCommand\": \"npm test\", \"acceptanceCriteria\": [\"news tests pass\"]}\n```"
+    },
+    {
+      "id": 7,
+      "subject": "Task 7: adScraper agent",
+      "status": "pending",
+      "description": "**Goal:** lib/agents/adScraper.ts combines Google + Meta sources into one Ad[].\n\n**Files:**\n- Create: growth-agent-orchestrator/lib/agents/adScraper.ts\n- Create: growth-agent-orchestrator/lib/agents/__tests__/adScraper.test.ts\n\n**Acceptance Criteria:**\n- scrapeAds(competitors) merges both sources, marks source per ad\n- A failing source never rejects the whole call\n\n**Verify:** npm test\n\n```json:metadata\n{\"files\": [\"growth-agent-orchestrator/lib/agents/adScraper.ts\"], \"verifyCommand\": \"npm test\", \"acceptanceCriteria\": [\"adScraper tests pass\"]}\n```"
+    },
+    {
+      "id": 8,
+      "subject": "Task 8: mediaSummarizer agent",
+      "status": "pending",
+      "description": "**Goal:** lib/agents/mediaSummarizer.ts fetches news per competitor + industry and asks Claude (fast) for summaries.\n\n**Files:**\n- Create: growth-agent-orchestrator/lib/agents/mediaSummarizer.ts\n- Create: growth-agent-orchestrator/lib/agents/__tests__/mediaSummarizer.test.ts\n\n**Acceptance Criteria:**\n- Returns one CoverageSummary per competitor\n- Falls back to manual snippet summary if LLM fails\n\n**Verify:** npm test\n\n```json:metadata\n{\"files\": [\"growth-agent-orchestrator/lib/agents/mediaSummarizer.ts\"], \"verifyCommand\": \"npm test\", \"acceptanceCriteria\": [\"mediaSummarizer tests pass\"]}\n```"
+    },
+    {
+      "id": 9,
+      "subject": "Task 9: battlecardWriter agent",
+      "status": "pending",
+      "description": "**Goal:** lib/agents/battlecardWriter.ts takes brand positioning + scraped ads -> Claude (smart) produces Battlecard[].\n\n**Files:**\n- Create: growth-agent-orchestrator/lib/agents/battlecardWriter.ts\n- Create: growth-agent-orchestrator/lib/agents/__tests__/battlecardWriter.test.ts\n\n**Acceptance Criteria:**\n- Returns one Battlecard per competitor found in ads\n- Defensive JSON parsing; empty result never throws\n\n**Verify:** npm test\n\n```json:metadata\n{\"files\": [\"growth-agent-orchestrator/lib/agents/battlecardWriter.ts\"], \"verifyCommand\": \"npm test\", \"acceptanceCriteria\": [\"battlecardWriter tests pass\"]}\n```"
+    },
+    {
+      "id": 10,
+      "subject": "Task 10: outboundDrafter agent",
+      "status": "pending",
+      "description": "**Goal:** lib/agents/outboundDrafter.ts takes battlecards + target persona -> Claude (smart) produces a 4-step OutboundSequence.\n\n**Files:**\n- Create: growth-agent-orchestrator/lib/agents/outboundDrafter.ts\n- Create: growth-agent-orchestrator/lib/agents/__tests__/outboundDrafter.test.ts\n\n**Acceptance Criteria:**\n- Returns a sequence with 3-4 steps for the persona\n- Empty battlecards still produces a generic-but-personalized sequence\n\n**Verify:** npm test\n\n```json:metadata\n{\"files\": [\"growth-agent-orchestrator/lib/agents/outboundDrafter.ts\"], \"verifyCommand\": \"npm test\", \"acceptanceCriteria\": [\"outboundDrafter tests pass\"]}\n```"
+    },
+    {
+      "id": 11,
+      "subject": "Task 11: Streaming orchestrator route",
+      "status": "pending",
+      "description": "**Goal:** app/api/orchestrate/route.ts validates input, runs the 4 agents, streams NDJSON events.\n\n**Files:**\n- Create: growth-agent-orchestrator/app/api/orchestrate/route.ts\n\n**Acceptance Criteria:**\n- Returns application/x-ndjson stream\n- Ads + coverage parallel; battlecards depend on ads; sequences depend on battlecards\n- Any agent error becomes an error event, stream always closes\n\n**Verify:** curl -N -X POST localhost:3000/api/orchestrate (requires ANTHROPIC_API_KEY)\n\n```json:metadata\n{\"files\": [\"growth-agent-orchestrator/app/api/orchestrate/route.ts\"], \"verifyCommand\": \"npm run dev + curl\", \"acceptanceCriteria\": [\"ndjson stream works\"]}\n```"
+    },
+    {
+      "id": 12,
+      "subject": "Task 12: Frontend — form + results view",
+      "status": "pending",
+      "description": "**Goal:** app/page.tsx (client) has the input form and renders the 4 result sections from the NDJSON stream.\n\n**Files:**\n- Create: growth-agent-orchestrator/app/page.tsx (replace scaffold)\n- Create: growth-agent-orchestrator/lib/client-utils.ts (NDJSON stream reader)\n\n**Acceptance Criteria:**\n- Form prefilled with realistic demo example\n- Submit -> loading -> sections appear as events arrive\n- Ad cards show source badge; errors render inline, no alert()\n\n**Verify:** npm run dev, submit form -> all 4 sections render\n\n```json:metadata\n{\"files\": [\"growth-agent-orchestrator/app/page.tsx\", \"growth-agent-orchestrator/lib/client-utils.ts\"], \"verifyCommand\": \"npm run dev\", \"acceptanceCriteria\": [\"form + results work\"]}\n```"
+    },
+    {
+      "id": 13,
+      "subject": "Task 13: README, build, full verification, commits",
+      "status": "pending",
+      "description": "**Goal:** Documentation, final build/lint/test pass, clean history.\n\n**Files:**\n- Create: growth-agent-orchestrator/README.md\n\n**Acceptance Criteria:**\n- npm run build, npm run lint, npm test all pass\n- README covers setup, env, seeding, running, deploy\n\n**Verify:** npm run build && npm run lint && npm test (zero errors)\n\n```json:metadata\n{\"files\": [\"growth-agent-orchestrator/README.md\"], \"verifyCommand\": \"npm run build && npm run lint && npm test\", \"acceptanceCriteria\": [\"all checks pass\"]}\n```"
+    },
+    {
+      "id": 14,
+      "subject": "Task 14: GitHub repo + Vercel deploy",
+      "status": "pending",
+      "description": "**Goal:** Public repo on GitHub, deployed to Vercel with env var, live URL verified.\n\n**Files:** none (remote)\n\n**Acceptance Criteria:**\n- Repo exists on GitHub, all commits pushed\n- Vercel project deployed with ANTHROPIC_API_KEY\n- Live URL form works end-to-end\n\n**Verify:** open Vercel URL, run demo, all 4 sections populate\n\n```json:metadata\n{\"files\": [], \"verifyCommand\": \"vercel --prod\", \"acceptanceCriteria\": [\"live demo works\"]}\n```"
+    }
+  ],
+  "lastUpdated": "2026-08-11T00:00:00.000Z"
+}
