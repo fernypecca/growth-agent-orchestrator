@@ -30,9 +30,9 @@ const DEFAULT_INPUT = {
 const STAGES = [
   { id: "intel", label: "Scrape intel", hint: "ads + news" },
   { id: "battlecards", label: "Battlecards", hint: "per competitor" },
-  { id: "qc", label: "Self-review", hint: "reflection pass" },
+  { id: "qc", label: "Self-review", hint: "reflection" },
   { id: "adcreative", label: "Ad creative", hint: "our brand" },
-  { id: "outbound", label: "Outbound", hint: "4-step sequence" },
+  { id: "outbound", label: "Outbound", hint: "4-step" },
 ] as const;
 
 type StageId = (typeof STAGES)[number]["id"];
@@ -44,6 +44,17 @@ const STAGE_BY_STATUS: Record<string, StageId> = {
   adcreative: "adcreative",
   outbound: "outbound",
 };
+
+const TABS = [
+  { id: "overview", label: "Overview", count: null },
+  { id: "intel", label: "Intelligence", count: "ads" as const },
+  { id: "coverage", label: "Coverage", count: "coverage" as const },
+  { id: "battlecards", label: "Battlecards", count: "battlecards" as const },
+  { id: "creative", label: "Ad Creative", count: "adcreative" as const },
+  { id: "outbound", label: "Outbound", count: "outbound" as const },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"];
 
 type State = {
   ads: Ad[];
@@ -71,14 +82,14 @@ const IDLE: State = {
 };
 
 const SIGNAL_STYLES: Record<CoverageSignal, string> = {
-  pricing: "bg-amber-400/15 text-amber-300 border-amber-400/30",
-  funding: "bg-emerald-400/15 text-emerald-300 border-emerald-400/30",
-  "product-launch": "bg-sky-400/15 text-sky-300 border-sky-400/30",
-  layoffs: "bg-rose-400/15 text-rose-300 border-rose-400/30",
-  decline: "bg-rose-400/15 text-rose-300 border-rose-400/30",
-  growth: "bg-emerald-400/15 text-emerald-300 border-emerald-400/30",
-  leadership: "bg-violet-400/15 text-violet-300 border-violet-400/30",
-  other: "bg-slate-400/10 text-slate-300 border-slate-500/30",
+  pricing: "bg-orange-1/10 text-orange-1",
+  funding: "bg-blue-1/10 text-blue-1",
+  "product-launch": "bg-violet-1/10 text-violet-1",
+  layoffs: "bg-pink-1/10 text-pink-1",
+  decline: "bg-pink-1/10 text-pink-1",
+  growth: "bg-green-1/10 text-green-1",
+  leadership: "bg-violet-1/10 text-violet-1",
+  other: "bg-mist-2 text-ink-2",
 };
 
 const SIGNAL_LABEL: Record<CoverageSignal, string> = {
@@ -103,10 +114,13 @@ export default function Home() {
   const [painPoints, setPainPoints] = useState(DEFAULT_INPUT.persona.painPoints);
   const [channels, setChannels] = useState(DEFAULT_INPUT.persona.channels);
   const [state, setState] = useState<State>(IDLE);
+  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [configOpen, setConfigOpen] = useState(true);
   const [adFilter, setAdFilter] = useState<"all" | "Meta" | "Google">("all");
 
   async function run() {
     setState({ ...IDLE, loading: true });
+    setActiveTab("overview");
     try {
       const res = await fetch("/api/orchestrate", {
         method: "POST",
@@ -152,22 +166,14 @@ export default function Home() {
             case "done":
               return { ...s, done: true, activeStage: null, stageLabel: "Complete" };
             case "error":
-              return {
-                ...s,
-                error: (d as { message: string }).message,
-                loading: false,
-              };
+              return { ...s, error: (d as { message: string }).message, loading: false };
             default:
               return s;
           }
         });
       });
     } catch (err) {
-      setState((s) => ({
-        ...s,
-        error: err instanceof Error ? err.message : "Unknown error",
-        loading: false,
-      }));
+      setState((s) => ({ ...s, error: err instanceof Error ? err.message : "Unknown error", loading: false }));
     } finally {
       setState((s) => ({ ...s, loading: false }));
     }
@@ -176,244 +182,426 @@ export default function Home() {
   const stageState = (id: StageId): "done" | "active" | "pending" | "idle" => {
     if (!state.loading && !state.done) return "idle";
     if (!state.activeStage) return state.done ? "done" : "idle";
-    const current = STAGES.findIndex((s) => s.id === state.activeStage) ?? 0;
+    const current = STAGES.findIndex((s) => s.id === state.activeStage);
     const index = STAGES.findIndex((s) => s.id === id);
     if (index < current) return "done";
     if (index === current) return "active";
     return "pending";
   };
 
+  const counts = useMemo(
+    () => ({
+      ads: state.ads.length,
+      coverage: state.coverage.length,
+      battlecards: state.battlecards.length,
+      adcreative: state.adcreative.length,
+      outbound: state.sequences.steps?.length ?? 0,
+    }),
+    [state],
+  );
+
+  const loadingTab = (key: keyof typeof counts) =>
+    state.loading && counts[key] === 0;
+
   const markdown = useMemo(() => buildMarkdown(state), [state]);
+  const ready = state.done || counts.battlecards > 0;
 
   const filteredAds = useMemo(() => {
     if (adFilter === "all") return state.ads;
     return state.ads.filter((a) => a.platform.toLowerCase().includes(adFilter.toLowerCase()));
   }, [state.ads, adFilter]);
 
-  const ready = state.done || state.battlecards.length > 0;
-
   return (
     <main className="min-h-screen">
-      <div className="max-w-7xl mx-auto px-6 py-10">
-        <header className="mb-8">
-          <p className="font-mono text-xs uppercase tracking-widest text-accent-400">
-            AI agent orchestration · 5 workers + self-review
+      <div className="max-w-6xl mx-auto px-6">
+        <header className="pt-14 pb-8 text-center">
+          <p className="font-mono text-[11px] tracking-[0.3em] uppercase text-ink-2 mb-4">
+            AI Agent Orchestration
           </p>
-          <div className="flex flex-wrap items-end justify-between gap-4 mt-2">
-            <h1 className="text-4xl font-bold tracking-tight text-white">
-              Growth Agent Orchestrator
-            </h1>
-            <div className="flex gap-2 font-mono text-[11px] text-slate-400">
-              {STAGES.map((s) => (
-                <span key={s.id} className="px-2 py-1 rounded border border-ink-600 bg-ink-850">
-                  {s.label}
-                </span>
-              ))}
-            </div>
+          <h1 className="text-5xl md:text-6xl font-bold tracking-tight text-ink-1 text-balance">
+            Growth Agent
+            <br className="hidden md:block" />
+            <span className="text-gradient">Orchestrator</span>
+          </h1>
+          <p className="text-ink-2 text-lg mt-5 max-w-2xl mx-auto text-balance">
+            Five parallel agents scrape real competitor intel, write battlecards, review
+            their own work, draft your ad creative and build a ready-to-run outbound
+            sequence.
+          </p>
+          <div className="inline-flex items-center gap-2 mt-6 font-mono text-xs text-ink-2 bg-mist rounded-full px-4 py-2">
+            <span
+              className={`w-2 h-2 rounded-full ${state.loading ? "bg-blue-1 pulse-dot" : state.done ? "bg-green-1" : "bg-ink-3"}`}
+            />
+            {state.loading ? `Streaming · ${state.stageLabel.toLowerCase()}` : state.done ? "Package ready" : "Idle"}
           </div>
-          <p className="text-slate-400 mt-3 max-w-2xl text-balance">
-            Point it at your brand, your competitors and your buyer persona. Five specialized
-            agents scrape real competitor intel, write battlecards, review their own work,
-            draft your ad creative and build a ready-to-run outbound sequence.
-          </p>
         </header>
 
-        <div className="grid lg:grid-cols-[340px_1fr] gap-8 items-start">
-          <aside className="lg:sticky lg:top-6 space-y-4">
-            <div className="rounded-2xl border border-ink-700 bg-ink-900/70 backdrop-blur p-5">
-              <h2 className="font-semibold text-white text-sm mb-4 flex items-center justify-between">
-                <span>Run configuration</span>
-                <span className="font-mono text-[10px] text-slate-500 normal-case">~60s</span>
-              </h2>
-              <div className="space-y-3">
-                <Field label="Brand name">
-                  <TextInput value={brandName} onChange={setBrandName} />
-                </Field>
-                <Field label="Positioning">
-                  <TextInput value={positioning} onChange={setPositioning} />
-                </Field>
-                <Field label="USPs · one per line">
-                  <TextArea value={usps.join("\n")} onChange={(v) => setUsps(splitLines(v))} />
-                </Field>
-                <Field label="Competitors · one per line">
-                  <TextArea value={competitors.join("\n")} onChange={(v) => setCompetitors(splitLines(v))} />
-                </Field>
-                <Field label="Industry">
-                  <TextInput value={industry} onChange={setIndustry} />
-                </Field>
-                <Field label="Target role">
-                  <TextInput value={role} onChange={setRole} />
-                </Field>
-                <Field label="Company size">
-                  <TextInput value={companySize} onChange={setCompanySize} />
-                </Field>
-                <Field label="Pain points · one per line">
-                  <TextArea value={painPoints.join("\n")} onChange={(v) => setPainPoints(splitLines(v))} />
-                </Field>
-                <Field label="Channels · one per line">
-                  <TextArea value={channels.join("\n")} onChange={(v) => setChannels(splitLines(v))} />
-                </Field>
-              </div>
-
-              <button
-                onClick={run}
-                disabled={state.loading}
-                className="w-full mt-5 py-3 rounded-xl bg-accent-400 text-ink-950 font-bold text-sm hover:bg-accent-300 transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              >
-                {state.loading ? (
-                  <>
-                    <span className="inline-block w-4 h-4 border-2 border-ink-950 border-t-transparent rounded-full animate-spin" />
-                    Running 5 agents…
-                  </>
-                ) : (
-                  "Launch my GTM package →"
-                )}
-              </button>
-              {state.stageLabel && state.loading && (
-                <p className="mt-3 font-mono text-[11px] text-accent-300 text-center">
-                  {state.stageLabel}…
-                </p>
-              )}
-              {state.error && (
-                <p className="mt-3 text-rose-300 bg-rose-950/40 border border-rose-800 rounded-lg p-3 text-xs">
-                  {state.error}
-                </p>
-              )}
-            </div>
-
-            <div className="rounded-2xl border border-ink-700 bg-ink-900/70 p-5">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-semibold text-white">Export</span>
-                <span className="font-mono text-[10px] text-slate-500">{markdown.length} chars</span>
-              </div>
-              <div className="flex gap-2">
-                <ExportButton
-                  label="Copy markdown"
-                  onClick={() => navigator.clipboard.writeText(markdown)}
-                  disabled={!ready}
-                />
-                <ExportButton
-                  label="Download .md"
-                  onClick={() => downloadMarkdown(markdown, brandName)}
-                  disabled={!ready}
-                />
-              </div>
-            </div>
-          </aside>
-
-          <section className="space-y-10 min-w-0">
-            <PipelineTracker
-              loading={state.loading}
-              stageState={stageState}
-            />
-
-            <ResultsSection
-              title="Competitor ad intelligence"
-              count={state.ads.length}
-              ready={state.loading && state.ads.length === 0}
-              emptyText="No ads yet — run the pipeline to scrape live competitor ads from Meta + Google."
+        <section className="mb-8">
+          <div className="rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
+            <button
+              onClick={() => setConfigOpen((v) => !v)}
+              className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-mist/60 transition-colors"
             >
+              <span className="font-semibold text-ink-1">Run configuration</span>
+              <span className="flex items-center gap-3">
+                <span className="font-mono text-[10px] text-ink-3 hidden sm:block">
+                  brand · competitors · persona
+                </span>
+                <span
+                  className={`text-ink-3 transition-transform duration-300 ${configOpen ? "rotate-180" : ""}`}
+                >
+                  ▼
+                </span>
+              </span>
+            </button>
+            {configOpen && (
+              <div className="border-t border-line px-5 py-5 bg-mist/40 fade-up">
+                <div className="grid md:grid-cols-2 gap-4">
+                  <Field label="Brand name">
+                    <TextInput value={brandName} onChange={setBrandName} />
+                  </Field>
+                  <Field label="Industry">
+                    <TextInput value={industry} onChange={setIndustry} />
+                  </Field>
+                  <Field label="Positioning">
+                    <TextInput value={positioning} onChange={setPositioning} />
+                  </Field>
+                  <Field label="Target role">
+                    <TextInput value={role} onChange={setRole} />
+                  </Field>
+                  <Field label="Company size">
+                    <TextInput value={companySize} onChange={setCompanySize} />
+                  </Field>
+                  <Field label="Channels · one per line">
+                    <TextArea value={channels.join("\n")} onChange={(v) => setChannels(splitLines(v))} />
+                  </Field>
+                  <Field label="USPs · one per line">
+                    <TextArea value={usps.join("\n")} onChange={(v) => setUsps(splitLines(v))} />
+                  </Field>
+                  <Field label="Pain points · one per line">
+                    <TextArea value={painPoints.join("\n")} onChange={(v) => setPainPoints(splitLines(v))} />
+                  </Field>
+                  <Field label="Competitors · one per line">
+                    <TextArea value={competitors.join("\n")} onChange={(v) => setCompetitors(splitLines(v))} />
+                  </Field>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-3 mt-5">
+                  <button
+                    onClick={run}
+                    disabled={state.loading}
+                    className="flex-1 py-3 rounded-full bg-blue-1 text-white font-semibold text-sm hover:bg-blue-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  >
+                    {state.loading ? (
+                      <>
+                        <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        Running 5 agents…
+                      </>
+                    ) : (
+                      "Launch my GTM package →"
+                    )}
+                  </button>
+                  <div className="flex gap-2">
+                    <ExportButton
+                      label="Copy Markdown"
+                      onClick={() => navigator.clipboard.writeText(markdown)}
+                      disabled={!ready}
+                    />
+                    <ExportButton
+                      label="Download .md"
+                      onClick={() => downloadMarkdown(markdown, brandName)}
+                      disabled={!ready}
+                    />
+                  </div>
+                </div>
+                {state.error && (
+                  <p className="mt-4 text-pink-1 bg-pink-1/10 border border-pink-1/20 rounded-lg p-3 text-xs">
+                    {state.error}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="mb-8">
+          <PipelineTracker loading={state.loading} stageState={stageState} />
+        </section>
+
+        <nav className="sticky top-0 z-20 -mx-6 px-6 py-3 bg-paper/85 backdrop-blur-xl border-b border-line">
+          <div className="flex gap-1 overflow-x-auto no-scrollbar">
+            {TABS.map((t) => {
+              const count = t.count ? counts[t.count] : null;
+              const busy = t.count ? loadingTab(t.count) : false;
+              const isActive = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => setActiveTab(t.id)}
+                  className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
+                    isActive
+                      ? "tab-active shadow-md"
+                      : "text-ink-2 hover:bg-mist hover:text-ink-1"
+                  }`}
+                >
+                  {t.label}
+                  {busy && (
+                    <span className="w-2 h-2 rounded-full bg-blue-1 pulse-dot" />
+                  )}
+                  {!busy && count !== null && count > 0 && (
+                    <span
+                      className={`font-mono text-[10px] px-1.5 py-0.5 rounded-full ${
+                        isActive ? "bg-white/20" : "bg-mist-2 text-ink-2"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                  {isActive && state.loading && (
+                    <span className="font-mono text-[10px] text-blue-2 pulse-dot">live</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        <section className="py-8 min-h-[50vh]">
+          {activeTab === "overview" && (
+            <OverviewTab
+              counts={counts}
+              loading={state.loading}
+              done={state.done}
+              stageState={stageState}
+              state={state}
+              onRun={run}
+              onNavigate={setActiveTab}
+            />
+          )}
+          {activeTab === "intel" && (
+            <TabPane title="Competitor ad intelligence" loading={loadingTab("ads")} count={counts.ads}>
               <FilterTabs value={adFilter} onChange={setAdFilter} />
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid md:grid-cols-2 gap-4">
                 {filteredAds.map((ad, i) => (
-                  <AdCard key={i} ad={ad} />
+                  <AdCard key={i} ad={ad} index={i} />
                 ))}
               </div>
-            </ResultsSection>
-
-            <ResultsSection
-              title="Media coverage"
-              count={state.coverage.length}
-              ready={state.loading && state.coverage.length === 0}
-              emptyText="Signal summaries of what your competitors are doing this week."
-            >
+            </TabPane>
+          )}
+          {activeTab === "coverage" && (
+            <TabPane title="Media coverage" loading={loadingTab("coverage")} count={counts.coverage}>
               <div className="space-y-4">
                 {state.coverage.map((c, i) => (
-                  <CoverageCard key={i} c={c} />
+                  <CoverageCard key={i} c={c} index={i} />
                 ))}
               </div>
-            </ResultsSection>
-
-            <ResultsSection
-              title="Battlecards"
-              count={state.battlecards.length}
-              ready={state.loading && state.battlecards.length === 0}
-              emptyText="One card per competitor: how to win against them in a conversation."
-            >
-              <div className="grid gap-4 md:grid-cols-2">
+            </TabPane>
+          )}
+          {activeTab === "battlecards" && (
+            <TabPane title="Battlecards" loading={loadingTab("battlecards")} count={counts.battlecards}>
+              <div className="grid md:grid-cols-2 gap-4">
                 {state.battlecards.map((c, i) => (
-                  <BattlecardCard key={i} c={c} />
+                  <BattlecardCard key={i} c={c} index={i} />
                 ))}
               </div>
-            </ResultsSection>
-
-            <ResultsSection
-              title="Your ad creative"
-              count={state.adcreative.length}
-              ready={state.loading && state.adcreative.length === 0}
-              emptyText="New ads for YOUR brand, weaponizing the battlecard angles."
-            >
-              <div className="space-y-6">
+            </TabPane>
+          )}
+          {activeTab === "creative" && (
+            <TabPane title="Your ad creative" loading={loadingTab("adcreative")} count={counts.adcreative}>
+              <div className="space-y-8">
                 {(["Meta", "Google"] as const).map((platform) => {
                   const list = state.adcreative.filter((a) => a.platform === platform);
                   if (list.length === 0) return null;
                   return (
                     <div key={platform}>
-                      <h3 className="font-mono text-xs uppercase tracking-widest text-slate-500 mb-3">
+                      <h3 className="font-mono text-xs uppercase tracking-widest text-ink-3 mb-3">
                         {platform} · {list.length} ads
                       </h3>
-                      <div className="grid gap-4 md:grid-cols-2">
+                      <div className="grid md:grid-cols-2 gap-4">
                         {list.map((a, i) => (
-                          <AdCreativeCard key={i} a={a} />
+                          <AdCreativeCard key={i} a={a} index={i} />
                         ))}
                       </div>
                     </div>
                   );
                 })}
               </div>
-            </ResultsSection>
-
-            <ResultsSection
-              title="Outbound sequence"
-              count={state.sequences.steps?.length ?? 0}
-              ready={state.loading && !state.sequences.steps?.length}
-              emptyText="A 4-step sequence ready to drop into your outreach tool."
-            >
+            </TabPane>
+          )}
+          {activeTab === "outbound" && (
+            <TabPane title="Outbound sequence" loading={loadingTab("outbound")} count={counts.outbound}>
               {state.sequences.steps?.length ? (
-                <div className="rounded-2xl border border-ink-700 bg-ink-900/70 p-5">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-semibold text-white">{state.sequences.persona}</h3>
-                    <span className="font-mono text-[10px] text-slate-500">
+                <div className="rounded-2xl border border-line bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+                  <div className="flex items-center justify-between mb-5">
+                    <h3 className="font-semibold text-ink-1">{state.sequences.persona}</h3>
+                    <span className="font-mono text-[10px] text-ink-3">
                       {state.sequences.steps.length} steps
                     </span>
                   </div>
-                  <div className="space-y-5">
+                  <div className="space-y-6">
                     {state.sequences.steps.map((s, i) => (
-                      <div key={i} className="relative pl-6">
-                        <span className="absolute left-0 top-1 w-2 h-2 rounded-full bg-accent-400" />
-                        <p className="font-mono text-[10px] uppercase tracking-widest text-accent-400">
-                          Step {i + 1} · {s.purpose}
-                        </p>
-                        {s.subject && (
-                          <p className="text-sm font-semibold text-white mt-1">Subject: {s.subject}</p>
-                        )}
-                        <p className="text-sm text-slate-300 whitespace-pre-wrap mt-1">{s.body}</p>
+                      <div key={i} className="fade-up" style={{ animationDelay: `${i * 60}ms` }}>
+                        <div className="flex items-start gap-3">
+                          <span className="mt-0.5 shrink-0 w-6 h-6 rounded-full bg-mist-2 text-ink-2 font-mono text-[11px] flex items-center justify-center">
+                            {i + 1}
+                          </span>
+                          <div>
+                            <p className="font-mono text-[10px] uppercase tracking-widest text-blue-1">
+                              {s.purpose}
+                            </p>
+                            {s.subject && (
+                              <p className="text-sm font-semibold text-ink-1 mt-1">
+                                Subject: {s.subject}
+                              </p>
+                            )}
+                            <p className="text-sm text-ink-2 whitespace-pre-wrap mt-1">{s.body}</p>
+                          </div>
+                        </div>
                       </div>
                     ))}
                   </div>
                 </div>
               ) : null}
-            </ResultsSection>
-          </section>
-        </div>
+            </TabPane>
+          )}
+        </section>
 
-        <footer className="mt-16 pt-8 border-t border-ink-800 text-xs text-slate-600 flex flex-wrap gap-4 justify-between">
+        <footer className="pt-8 pb-10 border-t border-line text-xs text-ink-3 flex flex-wrap gap-4 justify-between">
           <p>Each worker runs on Claude · structured JSON · self-review pass on key deliverables.</p>
           <p className="font-mono">data: real scrapes · coverage: RSS · battlecards: LLM</p>
         </footer>
       </div>
     </main>
   );
+}
+
+type Counts = {
+  ads: number;
+  coverage: number;
+  battlecards: number;
+  adcreative: number;
+  outbound: number;
+};
+
+function OverviewTab({
+  counts,
+  loading,
+  done,
+  stageState,
+  state,
+  onRun,
+  onNavigate,
+}: {
+  counts: Counts;
+  loading: boolean;
+  done: boolean;
+  stageState: (id: StageId) => "done" | "active" | "pending" | "idle";
+  state: State;
+  onRun: () => void;
+  onNavigate: (tab: TabId) => void;
+}) {
+  const kpis = [
+    { label: "Ads scraped", value: counts.ads, tab: "intel" as TabId },
+    { label: "Coverage signals", value: counts.coverage, tab: "coverage" as TabId },
+    { label: "Battlecards", value: counts.battlecards, tab: "battlecards" as TabId },
+    { label: "Ad creative", value: counts.adcreative, tab: "creative" as TabId },
+    { label: "Sequence steps", value: counts.outbound, tab: "outbound" as TabId },
+  ];
+  const anyData = kpis.some((k) => k.value > 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        {kpis.map((k, i) => (
+          <button
+            key={k.label}
+            onClick={() => k.value > 0 && onNavigate(k.tab)}
+            className="fade-up text-left rounded-2xl border border-line bg-white p-4 lift"
+            style={{ animationDelay: `${i * 60}ms` }}
+          >
+            {loading && k.value === 0 ? (
+              <SkeletonLine className="h-8 w-12" />
+            ) : (
+              <p className="text-3xl font-bold tracking-tight text-ink-1">
+                {k.value}
+              </p>
+            )}
+            <p className="text-xs text-ink-2 mt-1">{k.label}</p>
+            {loading && k.value === 0 && (
+              <p className="font-mono text-[9px] text-blue-1 flex items-center gap-1 mt-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-1 pulse-dot" /> streaming
+              </p>
+            )}
+          </button>
+        ))}
+      </div>
+
+      <div className="rounded-2xl border border-line bg-white p-5 fade-up" style={{ animationDelay: "300ms" }}>
+        <PipelineTracker loading={loading} stageState={stageState} />
+      </div>
+
+      {!anyData && !loading && (
+        <div className="text-center py-16 fade-up" style={{ animationDelay: "350ms" }}>
+          <p className="text-5xl mb-4">◌</p>
+          <h2 className="text-2xl font-bold text-ink-1">Nothing running yet</h2>
+          <p className="text-ink-2 mt-2 max-w-md mx-auto">
+            Configure your brand and competitors, then launch. Results stream in live —
+            watch each agent complete in the pipeline above.
+          </p>
+          <button
+            onClick={onRun}
+            className="mt-6 px-6 py-3 rounded-full bg-blue-1 text-white font-semibold text-sm hover:bg-blue-2 transition-colors"
+          >
+            Launch my GTM package →
+          </button>
+        </div>
+      )}
+
+      {done && (
+        <div className="fade-up rounded-2xl bg-green-1/10 border border-green-1/20 p-5 flex items-center gap-3" style={{ animationDelay: "380ms" }}>
+          <span className="w-8 h-8 rounded-full bg-green-1 text-white flex items-center justify-center">✓</span>
+          <div>
+            <p className="font-semibold text-ink-1">Package ready</p>
+            <p className="text-sm text-ink-2">
+              {counts.ads} ads, {counts.coverage} coverage signals, {counts.battlecards} battlecards,
+              {counts.adcreative} creatives and a {counts.outbound}-step sequence. Jump to any tab.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {state.battlecards.length > 0 && (
+        <div className="fade-up" style={{ animationDelay: "400ms" }}>
+          <SectionLabel>Top battlecard angle</SectionLabel>
+          <div className="grid md:grid-cols-3 gap-3">
+            {state.battlecards.map((b, i) => (
+              <div key={i} className="rounded-2xl border border-line bg-white p-4 lift">
+                <p className="font-semibold text-ink-1 text-sm">{b.competitor}</p>
+                <p className="text-xs text-ink-2 mt-1 line-clamp-3">{b.messagingAngle}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {state.coverage.length > 0 && (
+        <div className="fade-up" style={{ animationDelay: "450ms" }}>
+          <SectionLabel>Latest signals</SectionLabel>
+          <div className="flex flex-wrap gap-2">
+            {state.coverage.map((c, i) => (
+              <span key={i} className="rounded-full border border-line bg-white px-3 py-1.5 text-xs text-ink-2 flex items-center gap-2">
+                <span className={`w-1.5 h-1.5 rounded-full ${SIGNAL_STYLES[c.signal]}`} />
+                {c.competitor} · {SIGNAL_LABEL[c.signal] ?? "other"}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return <h3 className="font-mono text-xs uppercase tracking-widest text-ink-3 mb-3">{children}</h3>;
 }
 
 function PipelineTracker({
@@ -424,99 +612,171 @@ function PipelineTracker({
   stageState: (id: StageId) => "done" | "active" | "pending" | "idle";
 }) {
   return (
-    <div className="rounded-2xl border border-ink-700 bg-ink-900/70 p-5">
-      <div className="flex items-start justify-between gap-2">
-        {STAGES.map((s, i) => {
-          const st = stageState(s.id);
-          return (
-            <div key={s.id} className="flex-1 flex items-start gap-2">
-              <div className="flex flex-col gap-1 min-w-0">
-                <div
-                  className={`stage-dot flex items-center gap-2 rounded-lg border px-2.5 py-1.5 ${
+    <div className="flex items-start justify-between gap-2">
+      {STAGES.map((s, i) => {
+        const st = stageState(s.id);
+        return (
+          <div key={s.id} className="flex-1 flex items-start gap-2">
+            <div className="flex flex-col gap-1 min-w-0">
+              <div
+                className={`flex items-center gap-2 rounded-full border px-3 py-1.5 transition-all duration-300 ${
+                  st === "active"
+                    ? "border-blue-1/40 bg-blue-1/10"
+                    : st === "done"
+                      ? "border-green-1/40 bg-green-1/10"
+                      : "border-line bg-white"
+                }`}
+              >
+                <span
+                  className={`text-xs ${
                     st === "active"
-                      ? "border-accent-400/50 bg-accent-400/10"
+                      ? "text-blue-1"
                       : st === "done"
-                        ? "border-emerald-400/40 bg-emerald-400/10"
-                        : "border-ink-700 bg-ink-850"
+                        ? "text-green-1"
+                        : st === "pending"
+                          ? "text-ink-3"
+                          : "text-ink-3"
                   }`}
                 >
-                  <span
-                    className={`text-xs ${
-                      st === "active"
-                        ? "text-accent-300"
-                        : st === "done"
-                          ? "text-emerald-300"
-                          : st === "pending"
-                            ? "text-slate-500"
-                            : "text-slate-600"
-                    }`}
-                  >
-                    {st === "done" ? "✓" : st === "active" ? (loading ? "◌" : "✓") : String(i + 1)}
-                  </span>
-                  <span
-                    className={`text-xs font-medium hidden sm:block truncate ${
-                      st === "active"
-                        ? "text-white"
-                        : st === "done"
-                          ? "text-emerald-200"
-                          : "text-slate-500"
-                    }`}
-                  >
-                    {s.label}
-                  </span>
-                </div>
-                <span className="font-mono text-[9px] text-slate-600 hidden md:block pl-1">
-                  {s.hint}
+                  {st === "done" ? (
+                    "✓"
+                  ) : st === "active" ? (
+                    loading ? (
+                      <span className="w-3 h-3 border-2 border-blue-1 border-t-transparent rounded-full inline-block animate-spin align-[-2px]" />
+                    ) : (
+                      "✓"
+                    )
+                  ) : (
+                    String(i + 1)
+                  )}
+                </span>
+                <span
+                  className={`text-xs font-medium hidden sm:block ${
+                    st === "active"
+                      ? "text-blue-1"
+                      : st === "done"
+                        ? "text-green-1"
+                        : "text-ink-2"
+                  }`}
+                >
+                  {s.label}
                 </span>
               </div>
-              {i < STAGES.length - 1 && (
-                <div
-                  className={`mt-3 flex-1 h-px ${st === "done" ? "bg-emerald-400/40" : "bg-ink-700"}`}
-                />
-              )}
+              <span className="font-mono text-[9px] text-ink-3 hidden md:block pl-3">
+                {s.hint}
+              </span>
             </div>
-          );
-        })}
-      </div>
+            {i < STAGES.length - 1 && (
+              <div
+                className={`mt-3 flex-1 h-0.5 rounded-full transition-colors duration-500 ${st === "done" ? "bg-green-1/60" : "bg-mist-2"}`}
+              />
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-function AdCard({ ad }: { ad: Ad }) {
+function TabPane({
+  title,
+  loading,
+  count,
+  children,
+}: {
+  title: string;
+  loading: boolean;
+  count: number;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="rounded-2xl border border-ink-700 bg-ink-900/70 p-4 hover:border-ink-600 transition-colors">
+    <div className="fade-up">
+      <div className="flex items-center gap-2 mb-4">
+        <h2 className="text-xl font-bold text-ink-1">{title}</h2>
+        {count > 0 && (
+          <span className="font-mono text-[10px] text-ink-2 px-1.5 py-0.5 rounded bg-mist">
+            {count}
+          </span>
+        )}
+      </div>
+      {loading ? (
+        <SkeletonGrid />
+      ) : count === 0 ? (
+        <div className="rounded-2xl border border-dashed border-line bg-mist/40 p-10 text-center text-sm text-ink-3">
+          No data yet — run the pipeline to populate this tab.
+        </div>
+      ) : (
+        children
+      )}
+    </div>
+  );
+}
+
+function SkeletonGrid() {
+  return (
+    <div className="grid md:grid-cols-2 gap-4">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="rounded-2xl border border-line bg-white p-4 space-y-3">
+          <SkeletonLine className="h-4 w-24" />
+          <SkeletonLine className="h-5 w-3/4" />
+          <SkeletonLine className="h-4 w-full" />
+          <SkeletonLine className="h-4 w-2/3" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SkeletonLine({ className = "h-4 w-full" }: { className?: string }) {
+  return <div className={`shimmer rounded-full ${className}`} />;
+}
+
+function AdCard({ ad, index }: { ad: Ad; index: number }) {
+  return (
+    <div
+      className="fade-up rounded-2xl border border-line bg-white p-4 lift"
+      style={{ animationDelay: `${index * 40}ms` }}
+    >
       <div className="flex justify-between items-center mb-2 gap-2">
-        <span className="font-semibold text-white text-sm truncate">{ad.competitor}</span>
+        <span className="font-semibold text-ink-1 text-sm truncate">{ad.competitor}</span>
         <SourceBadge source={ad.source} />
       </div>
-      <p className="text-accent-300 text-sm font-medium">{ad.headline}</p>
+      <p className="text-blue-1 text-sm font-medium">{ad.headline}</p>
       {ad.body.map((b, j) => (
-        <p key={j} className="text-slate-400 text-sm mt-1">{b}</p>
+        <p key={j} className="text-ink-2 text-sm mt-1">{b}</p>
       ))}
-      <p className="font-mono text-[10px] text-slate-600 mt-3">
-        {ad.platform} · {ad.spendRange ?? "spend n/a"} · {ad.impressionsRange ?? ""}
+      <p className="font-mono text-[10px] text-ink-3 mt-3">
+        {ad.platform} · {ad.spendRange ?? "spend n/a"}
       </p>
     </div>
   );
 }
 
-function CoverageCard({ c }: { c: CoverageSummary }) {
+function CoverageCard({ c, index }: { c: CoverageSummary; index: number }) {
   return (
-    <div className="rounded-2xl border border-ink-700 bg-ink-900/70 p-4">
+    <div
+      className="fade-up rounded-2xl border border-line bg-white p-4 lift"
+      style={{ animationDelay: `${index * 60}ms` }}
+    >
       <div className="flex items-center justify-between gap-2 mb-2">
-        <h3 className="font-semibold text-white">{c.competitor}</h3>
-        <span className={`px-2 py-0.5 rounded-full border font-mono text-[10px] uppercase ${SIGNAL_STYLES[c.signal] ?? SIGNAL_STYLES.other}`}>
+        <h3 className="font-semibold text-ink-1">{c.competitor}</h3>
+        <span className={`px-2 py-0.5 rounded-full font-mono text-[10px] uppercase ${SIGNAL_STYLES[c.signal] ?? SIGNAL_STYLES.other}`}>
           {SIGNAL_LABEL[c.signal] ?? "other"}
         </span>
       </div>
-      <p className="text-slate-300 text-sm">{c.summary}</p>
+      <p className="text-ink-2 text-sm">{c.summary}</p>
       <ul className="mt-3 space-y-1">
         {c.items.map((it, j) => (
-          <li key={j} className="text-xs text-slate-500">
-            <a href={it.url} target="_blank" rel="noreferrer" className="hover:text-accent-300 underline underline-offset-2">
+          <li key={j} className="text-xs text-ink-3">
+            <a
+              href={it.url}
+              target="_blank"
+              rel="noreferrer"
+              className="text-blue-1 hover:underline underline-offset-2"
+            >
               {it.title}
             </a>{" "}
-            <span className="text-slate-600">— {it.source}</span>
+            — {it.source}
           </li>
         ))}
       </ul>
@@ -524,35 +784,40 @@ function CoverageCard({ c }: { c: CoverageSummary }) {
   );
 }
 
-function BattlecardCard({ c }: { c: Battlecard }) {
+function BattlecardCard({ c, index }: { c: Battlecard; index: number }) {
   return (
-    <div className="rounded-2xl border border-ink-700 bg-ink-900/70 p-5 flex flex-col gap-3">
+    <div
+      className="fade-up rounded-2xl border border-line bg-white p-5 flex flex-col gap-3 lift"
+      style={{ animationDelay: `${index * 60}ms` }}
+    >
       <div className="flex items-center justify-between">
-        <h3 className="font-bold text-white text-lg">{c.competitor}</h3>
-        <span className="font-mono text-[9px] uppercase text-slate-500">battlecard</span>
+        <h3 className="font-bold text-ink-1 text-lg">{c.competitor}</h3>
+        <span className="font-mono text-[9px] uppercase text-ink-3">battlecard</span>
       </div>
-      <p className="text-xs text-slate-400">
-        <span className="text-slate-500">Their position: </span>
-        {c.positioning}
+      <p className="text-xs text-ink-3">
+        Their position: <span className="text-ink-2">{c.positioning}</span>
       </p>
-      <div className="rounded-lg border border-accent-400/30 bg-accent-400/10 px-3 py-2">
-        <p className="font-mono text-[9px] uppercase tracking-widest text-accent-300 mb-1">Our angle</p>
-        <p className="text-sm text-accent-200">{c.messagingAngle}</p>
+      <div className="rounded-xl bg-blue-1/10 border border-blue-1/15 px-3 py-2">
+        <p className="font-mono text-[9px] uppercase tracking-widest text-blue-1 mb-1">Our angle</p>
+        <p className="text-sm text-ink-1">{c.messagingAngle}</p>
       </div>
-      <TagBlock label="Their weaknesses" items={c.weaknesses} tone="rose" />
-      <TagBlock label="Our proof" items={c.proofPoints} tone="mint" />
-      <TagBlock label="Counter-narratives" items={c.counterNarratives} tone="slate" />
+      <TagBlock label="Their weaknesses" items={c.weaknesses} tone="pink" />
+      <TagBlock label="Our proof" items={c.proofPoints} tone="green" />
+      <TagBlock label="Counter-narratives" items={c.counterNarratives} tone="gray" />
     </div>
   );
 }
 
-function AdCreativeCard({ a }: { a: AdCreative }) {
+function AdCreativeCard({ a, index }: { a: AdCreative; index: number }) {
   const [copied, setCopied] = useState(false);
   const text = `${a.hook}\n\n${a.body.join("\n")}\n\nCTA: ${a.cta}`;
   return (
-    <div className="rounded-2xl border border-ink-700 bg-ink-900/70 p-4 flex flex-col gap-2">
+    <div
+      className="fade-up rounded-2xl border border-line bg-white p-4 flex flex-col gap-2 lift"
+      style={{ animationDelay: `${index * 40}ms` }}
+    >
       <div className="flex items-center justify-between">
-        <span className="font-mono text-[10px] uppercase tracking-widest text-sky-400">{a.channel}</span>
+        <span className="font-mono text-[10px] uppercase tracking-widest text-violet-1">{a.channel}</span>
         <button
           onClick={() => {
             navigator.clipboard.writeText(text).then(() => {
@@ -560,37 +825,37 @@ function AdCreativeCard({ a }: { a: AdCreative }) {
               setTimeout(() => setCopied(false), 1500);
             });
           }}
-          className="font-mono text-[10px] text-slate-500 hover:text-accent-300"
+          className="font-mono text-[10px] text-ink-3 hover:text-blue-1"
         >
           {copied ? "copied ✓" : "copy"}
         </button>
       </div>
-      <p className="text-accent-300 font-medium">{a.hook}</p>
+      <p className="text-ink-1 font-medium">{a.hook}</p>
       {a.body.map((b, j) => (
-        <p key={j} className="text-sm text-slate-300">{b}</p>
+        <p key={j} className="text-sm text-ink-2">{b}</p>
       ))}
       <div className="flex items-center justify-between mt-1">
-        <span className="rounded bg-accent-400/15 text-accent-300 border border-accent-400/25 px-2 py-0.5 text-[11px] font-semibold">
+        <span className="rounded-full bg-blue-1/10 text-blue-1 px-2.5 py-0.5 text-[11px] font-semibold">
           {a.cta}
         </span>
-        <span className="font-mono text-[9px] text-slate-600 max-w-[45%] truncate" title={a.angle}>
-          angle: {a.angle}
+        <span className="font-mono text-[9px] text-ink-3 max-w-[45%] truncate" title={a.angle}>
+          {a.angle}
         </span>
       </div>
     </div>
   );
 }
 
-function TagBlock({ label, items, tone }: { label: string; items: string[]; tone: "rose" | "mint" | "slate" }) {
+function TagBlock({ label, items, tone }: { label: string; items: string[]; tone: "pink" | "green" | "gray" }) {
   if (!items.length) return null;
   const styles = {
-    rose: "text-rose-300",
-    mint: "text-emerald-300",
-    slate: "text-slate-300",
+    pink: "text-pink-1",
+    green: "text-green-1",
+    gray: "text-ink-2",
   }[tone];
   return (
     <div>
-      <p className="font-mono text-[9px] uppercase tracking-widest text-slate-500 mb-1">{label}</p>
+      <p className="font-mono text-[9px] uppercase tracking-widest text-ink-3 mb-1">{label}</p>
       <ul className="space-y-1">
         {items.map((it, i) => (
           <li key={i} className={`text-xs ${styles}`}>· {it}</li>
@@ -602,13 +867,13 @@ function TagBlock({ label, items, tone }: { label: string; items: string[]; tone
 
 function SourceBadge({ source }: { source: string }) {
   const color: Record<string, string> = {
-    "meta-api": "bg-indigo-500/20 text-indigo-300 border-indigo-500/30",
-    "meta-scraper": "bg-violet-500/20 text-violet-300 border-violet-500/30",
-    "meta-cache": "bg-purple-500/20 text-purple-300 border-purple-500/30",
-    "google-ctc": "bg-sky-500/20 text-sky-300 border-sky-500/30",
+    "meta-api": "bg-violet-1/10 text-violet-1",
+    "meta-scraper": "bg-orange-1/10 text-orange-1",
+    "meta-cache": "bg-blue-1/10 text-blue-1",
+    "google-ctc": "bg-blue-1/10 text-blue-1",
   };
   return (
-    <span className={`px-2 py-0.5 rounded border font-mono text-[9px] uppercase ${color[source] ?? "bg-slate-600/30 text-slate-400 border-slate-600/40"}`}>
+    <span className={`px-2 py-0.5 rounded-full font-mono text-[9px] uppercase ${color[source] ?? "bg-mist-2 text-ink-3"}`}>
       {source}
     </span>
   );
@@ -622,10 +887,10 @@ function FilterTabs({ value, onChange }: { value: "all" | "Meta" | "Google"; onC
         <button
           key={t}
           onClick={() => onChange(t)}
-          className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
+          className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
             value === t
-              ? "bg-accent-400 text-ink-950"
-              : "bg-ink-850 text-slate-400 border border-ink-700 hover:text-white"
+              ? "bg-ink-1 text-white"
+              : "bg-mist text-ink-2 hover:bg-mist-2 hover:text-ink-1"
           }`}
         >
           {t === "all" ? "All" : t}
@@ -635,49 +900,12 @@ function FilterTabs({ value, onChange }: { value: "all" | "Meta" | "Google"; onC
   );
 }
 
-function ResultsSection({
-  title,
-  count,
-  ready,
-  emptyText,
-  children,
-}: {
-  title: string;
-  count: number;
-  ready: boolean;
-  emptyText: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section>
-      <div className="flex items-center gap-2 mb-4">
-        <h2 className="text-lg font-bold text-white">{title}</h2>
-        {count > 0 && (
-          <span className="font-mono text-[10px] text-slate-500 px-1.5 py-0.5 rounded border border-ink-600 bg-ink-850">
-            {count}
-          </span>
-        )}
-        {ready && (
-          <span className="inline-block w-4 h-4 border-2 border-accent-400 border-t-transparent rounded-full animate-spin" />
-        )}
-      </div>
-      {count === 0 && !ready ? (
-        <div className="rounded-2xl border border-dashed border-ink-600 bg-ink-900/30 p-6 text-center text-sm text-slate-500">
-          {emptyText}
-        </div>
-      ) : (
-        <div className="fade-in">{children}</div>
-      )}
-    </section>
-  );
-}
-
 function ExportButton({ label, onClick, disabled }: { label: string; onClick: () => void; disabled: boolean }) {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
-      className="flex-1 py-2 rounded-lg border border-ink-600 bg-ink-850 text-xs font-medium text-slate-300 hover:text-white hover:border-ink-500 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+      className="px-4 py-3 rounded-full border border-line bg-white text-xs font-medium text-ink-2 hover:text-ink-1 hover:border-ink-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
     >
       {label}
     </button>
@@ -687,14 +915,14 @@ function ExportButton({ label, onClick, disabled }: { label: string; onClick: ()
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="text-xs text-slate-400">{label}</span>
+      <span className="text-xs text-ink-2">{label}</span>
       <div className="mt-1">{children}</div>
     </label>
   );
 }
 
 const inputCls =
-  "w-full bg-ink-850 border border-ink-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-accent-400 transition-colors placeholder:text-slate-600";
+  "w-full bg-white border border-line rounded-xl px-3 py-2 text-sm text-ink-1 focus:outline-none focus:border-blue-1 focus:ring-2 focus:ring-blue-1/20 transition-shadow placeholder:text-ink-3";
 
 function TextInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return <input value={value} onChange={(e) => onChange(e.target.value)} className={inputCls} />;
