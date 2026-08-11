@@ -52,23 +52,84 @@ async function scrapeViaOfficialApi(competitor: string): Promise<Ad[]> {
   }
 }
 
+const TYPEAHEAD_DOC_ID = "9755915494515334";
+
+type TypeaheadPage = {
+  page_id: string;
+  name: string;
+  page_alias?: string;
+  likes?: number;
+  category?: string;
+};
+
+async function resolvePageIdInBrowser(
+  page: { evaluate: (fn: (args: { docId: string; queryString: string }) => Promise<unknown>, args: { docId: string; queryString: string }) => Promise<unknown> },
+  query: string,
+): Promise<TypeaheadPage | null> {
+  const results = (await page.evaluate(
+    async ({ docId, queryString }) => {
+      const body = new URLSearchParams();
+      body.set("fb_api_caller_class", "RelayModern");
+      body.set("fb_api_req_friendly_name", "useAdLibraryTypeaheadSuggestionDataSourceQuery");
+      body.set(
+        "variables",
+        JSON.stringify({ queryString, isMobile: false, country: "US", adType: "ALL" }),
+      );
+      body.set("doc_id", docId);
+      const res = await fetch("/api/graphql/", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: body.toString(),
+      });
+      const json = (await res.json()) as {
+        data?: { ad_library_main?: { typeahead_suggestions?: { page_results?: TypeaheadPage[] } } };
+      };
+      return json.data?.ad_library_main?.typeahead_suggestions?.page_results ?? [];
+    },
+    { docId: TYPEAHEAD_DOC_ID, queryString: query },
+  )) as TypeaheadPage[];
+
+  if (!Array.isArray(results) || results.length === 0) return null;
+  const q = query.toLowerCase();
+  const score = (p: TypeaheadPage): number => {
+    const name = (p.name || "").toLowerCase();
+    const alias = (p.page_alias || "").toLowerCase();
+    let s = 0;
+    if (name === q) s += 6;
+    else if (name.startsWith(q) || alias === q || alias.startsWith(q)) s += 4;
+    if (p.category === "Software Company") s += 3;
+    else if (p.category === "Product/service") s += 2;
+    if ((p.likes ?? 0) > 10000) s += 1;
+    return s;
+  };
+  return results.reduce<TypeaheadPage>((best, p) => (score(p) > score(best) ? p : best), results[0]);
+}
+
 async function scrapeViaPlaywright(competitor: string): Promise<Ad[]> {
   if (process.env.NODE_ENV === "production" || !process.env.META_SCRAPE_ENABLED) return [];
   try {
     const { chromium } = await import("playwright");
     const browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage();
+    const context = await browser.newContext({
+      userAgent:
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+      locale: "en-US",
+    });
+    const page = await context.newPage();
     await page.goto("https://www.facebook.com/ads/library/", {
       waitUntil: "domcontentloaded",
     });
-    const sessionId = crypto.randomUUID();
-    const url = `https://www.facebook.com/ads/library/async/search_ads/?session_id=${sessionId}&count=25&q=${encodeURIComponent(
-      competitor,
-    )}&active_status=active&country=US&ad_type=all&media_type=all&search_type=keyword_exact_phrase`;
-    const resp = await page.request.get(url);
-    const json = (await resp.json()) as { payload?: string };
+    await page.waitForTimeout(4000);
+    const resolved = await resolvePageIdInBrowser(page, competitor);
+    let ads: Ad[] = [];
+    if (resolved) {
+      const url = `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&view_all_page_id=${resolved.page_id}&search_type=page&media_type=all`;
+      await page.goto(url, { waitUntil: "domcontentloaded" });
+      await page.waitForTimeout(8000);
+      ads = extractAdsFromPayload(await page.content(), competitor);
+    }
     await browser.close();
-    return extractAdsFromPayload(json.payload ?? "", competitor);
+    return ads;
   } catch {
     return [];
   }
