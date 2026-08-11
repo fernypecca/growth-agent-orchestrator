@@ -27,6 +27,8 @@ export type HeuristicReport = {
   checks: Record<string, CheckResult>;
 };
 
+const FOLD_CHARS = 2000;
+
 const CTA_RE =
   /\b(sign up|get started|start (your )?free|try (it |for )?free|book a demo|request a demo|talk to (sales|us)|contact (us|sales)|start now|get a demo|free trial|schedule|learn more)\b/i;
 
@@ -42,10 +44,10 @@ const SPA_MARKERS = [
 ];
 
 const TRUST_RULES: { key: keyof TrustCounts; re: RegExp }[] = [
-  { key: "logos", re: /\b(trusted by|as seen in|customers (including|like)|logos? (from|of))\b/i },
-  { key: "testimonials", re: /\b(testimonial|case study|rated [45](\.\d)?\s*\/\s*5|out of 5 stars|reviews)\b/i },
-  { key: "securityBadges", re: /\b(soc[ -]?2|iso ?27001|gdpr|ssl|256[- ]bit|secure|privacy policy)\b/i },
-  { key: "metrics", re: /\b\d+(\.\d+)?\+?\s*(%|k|m|customers|users|companies|teams|leads)\b/i },
+  { key: "logos", re: /\b(trusted by|as seen in|customers (including|like)|logos? (from|of))\b/gi },
+  { key: "testimonials", re: /\b(testimonial|case study|rated [45](\.\d)?\s*\/\s*5|out of 5 stars|reviews)\b/gi },
+  { key: "securityBadges", re: /\b(soc[ -]?2|iso ?27001|gdpr|ssl|256[- ]bit|secure|privacy policy)\b/gi },
+  { key: "metrics", re: /\b\d+(?:,\d{3})*(?:\.\d+)?\+?\s*(?:%|\b(?:k|m|customers|users|companies|teams|leads)\b)/gi },
 ];
 
 function stripTags(html: string): string {
@@ -95,18 +97,23 @@ export function analyzeHtml(html: string): HeuristicReport {
   const h1 = collectText(html, "h1");
   const h2 = collectText(html, "h2");
   const h3 = collectText(html, "h3");
-  const mobileViewport = /<meta[^>]+name=["']viewport["'][^>]+width=["']?device-width/i.test(html);
+  const mobileViewport = /name=["']viewport["']/i.test(html);
 
-  const inputCount = (html.match(/<input[^>]*>/gi) ?? []).length;
-  const textareaCount = (html.match(/<textarea[^>]*>/gi) ?? []).length;
-  const selectCount = (html.match(/<select[^>]*>/gi) ?? []).length;
-  const fieldCount = inputCount + textareaCount + selectCount;
   const formPresent = /<form[\s>]/i.test(html);
+  const fieldCount = formPresent
+    ? (() => {
+        const formsHtml = (html.match(/<form[\s\S]*?<\/form>/gi) ?? []).join(" ");
+        const visibleInputs = (formsHtml.match(/<input\b(?![^>]*type=["']hidden["'])[^>]*>/gi) ?? []).length;
+        const textareas = (formsHtml.match(/<textarea[^>]*>/gi) ?? []).length;
+        const selects = (formsHtml.match(/<select[^>]*>/gi) ?? []).length;
+        return visibleInputs + textareas + selects;
+      })()
+    : 0;
   const hasConsent =
-    /<input[^>]+type=["']checkbox["'][^>]*/i.test(html) ||
-    /(i agree|consent|subscribe to|privacy policy)/i.test(text);
+    (formPresent && /<input\b[^>]*type=["']checkbox["'][^>]*>/i.test(html)) ||
+    /(i agree|consent|subscribe to)/i.test(text);
 
-  const ctaLabels = (bodyHtml.match(/<(?:a|button)[^>]*>([\s\S]*?)<\/(?:a|button)>/gi) ?? [])
+  const ctaLabels = (bodyHtml.slice(0, FOLD_CHARS).match(/<(?:a|button)[^>]*>([\s\S]*?)<\/(?:a|button)>/gi) ?? [])
     .map(stripTags)
     .filter((t) => t && t.length <= 60 && CTA_RE.test(t));
 
@@ -121,7 +128,7 @@ export function analyzeHtml(html: string): HeuristicReport {
       note: h1[0] ? `H1: "${truncate(h1[0], 60)}"` : "No H1 found",
     },
     outcomeAboveFold: {
-      ok: /(%|more|faster|increase|grow|save|reduce|double|in \d+|days?|months?)\b/i.test(heroText.slice(0, 600)),
+      ok: /\b(?:more|faster|increase|grow|save|reduce|double|in \d+|days?|months?)\b|%/i.test(heroText.slice(0, 600)),
       note: heroText ? "Hero copy extracted" : "No hero copy found",
     },
     ctaAboveFold: {

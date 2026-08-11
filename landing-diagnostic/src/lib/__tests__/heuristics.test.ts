@@ -8,10 +8,10 @@ const GOOD_HTML = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 </head><body>
 <h1>Book 2x more demos in 30 days</h1>
-<p>Trusted by 4,000+ B2B sales teams including Shopify, Figma, and Notion.</p>
+<p>Trusted by 4,000+ customers across Shopify, Figma, and Notion.</p>
 <a href="/demo">Book a demo</a>
 <form action="/lead"><input name="email"><label><input type="checkbox"> I agree to the privacy policy</label></form>
-<p>Rated 4.9/5 out of 5 stars by 1,200 reviews.</p>
+<p>Rated 4.9/5 stars by 1,200 happy customers.</p>
 </body></html>`;
 
 const BAD_SPA_HTML = `<!doctype html>
@@ -30,8 +30,10 @@ describe("analyzeHtml", () => {
     expect(r.form.hasConsent).toBe(true);
     expect(r.mobileViewport).toBe(true);
     expect(r.ctaLabels[0]).toMatch(/book a demo/i);
-    expect(r.trust.logos).toBeGreaterThan(0);
-    expect(r.trust.testimonials).toBeGreaterThan(0);
+    expect(r.trust.logos).toBe(1);
+    expect(r.trust.testimonials).toBe(1);
+    expect(r.trust.securityBadges).toBe(1);
+    expect(r.trust.metrics).toBe(1);
     expect(r.checks.h1.ok).toBe(true);
     expect(r.checks.ctaAboveFold.ok).toBe(true);
     expect(r.checks.formLowFriction.ok).toBe(true);
@@ -45,5 +47,14 @@ describe("analyzeHtml", () => {
     expect(r.form.present).toBe(false);
     expect(r.checks.ctaAboveFold.ok).toBe(false);
     expect(r.checks.h1.ok).toBe(false);
+  });
+
+  it("ignores hidden inputs and only counts fields inside a form", () => {
+    const html = `<html><body>
+      <input type="hidden" name="token">
+      <form action="/lead"><input name="email"><textarea name="msg"></textarea></form>
+    </body></html>`;
+    const r = analyzeHtml(html);
+    expect(r.form.fields).toBe(2);
   });
 });
