@@ -19,10 +19,14 @@ export type CompleteOptions = {
   json?: boolean;
 };
 
+const QUALITY_BAR = `You write like a senior B2B growth operator, not a marketing intern.
+Concrete numbers, specific claims, zero fluff, zero clichés. No placeholders like [Name] or [Company].
+Never wrap the response in markdown fences. Never add prose outside the requested format.`;
+
 export async function complete<T = string>(opts: CompleteOptions): Promise<T> {
   const system = opts.json
-    ? `${opts.system}\n\nCRITICAL: Respond with ONLY valid JSON. No markdown fences, no prose, no trailing commas.`
-    : opts.system;
+    ? `${QUALITY_BAR}\n\n${opts.system}\n\nCRITICAL: Respond with ONLY valid JSON. No markdown fences, no prose, no trailing commas.`
+    : `${QUALITY_BAR}\n\n${opts.system}`;
 
   const msg = await anthropic.messages.create({
     model: resolveModel(opts.tier ?? "smart"),
@@ -43,4 +47,36 @@ export async function complete<T = string>(opts: CompleteOptions): Promise<T> {
   } catch {
     throw new Error(`LLM returned invalid JSON: ${text.slice(0, 200)}`);
   }
+}
+
+export type Validate<T> = (value: unknown) => value is T;
+
+/**
+ * Ask the LLM for JSON, validate it, and retry once on invalid JSON or
+ * schema mismatch before escalating the model tier.
+ */
+export async function completeJSON<T>(
+  opts: CompleteOptions,
+  validate: Validate<T>,
+): Promise<T> {
+  const base = opts.tier ?? "smart";
+  const attempts: { tier: ModelTier; label: string }[] = [
+    { tier: base, label: "initial" },
+    { tier: base, label: "retry" },
+    { tier: "smart", label: "escalated" },
+  ];
+
+  for (const attempt of attempts) {
+    try {
+      const raw = await complete<T>({ ...opts, tier: attempt.tier, json: true });
+      if (validate(raw)) return raw;
+      console.warn(`[completeJSON] schema mismatch (${attempt.label}), retrying`);
+    } catch (err) {
+      console.warn(`[completeJSON] ${attempt.label} failed:`, err);
+    }
+  }
+
+  throw new Error(
+    `[completeJSON] failed after ${attempts.length} attempts for: ${opts.prompt.slice(0, 120)}`,
+  );
 }
