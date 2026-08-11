@@ -26,6 +26,38 @@ describe("extractAdsFromPayload", () => {
     expect(ad.displayUrl.length).toBeGreaterThan(0);
   });
 
+  it("keeps the last card block free of SSR JSON and footer junk", () => {
+    const html = readFileSync(
+      path.join(__dirname, "fixtures", "meta-ad-card.html"),
+      "utf-8",
+    );
+    const ads = extractAdsFromPayload(html, "HubSpot");
+    expect(ads.length).toBeGreaterThan(0);
+    for (const ad of ads) {
+      const body = ad.body.join(" ");
+      expect(body).not.toContain("require");
+      expect(body).not.toContain("CometSSRClientInjector");
+      expect(body).not.toContain("System status");
+      expect(body).not.toContain("About ads");
+      expect(body).not.toContain("_4ik4");
+      expect(ad.headline).not.toContain("System status");
+    }
+  });
+
+  it("picks a real CTA anchor, not the language selector", () => {
+    const html = readFileSync(
+      path.join(__dirname, "fixtures", "meta-ad-card.html"),
+      "utf-8",
+    );
+    const ads = extractAdsFromPayload(html, "HubSpot");
+    expect(ads.length).toBeGreaterThan(0);
+    const ad = ads[0];
+    expect(ad.cta.length).toBeGreaterThan(0);
+    expect(ad.cta).not.toBe("English (US)");
+    expect(ad.cta).not.toMatch(/English|Español|Français|Deutsch|language|Lang/i);
+    expect(ad.displayUrl).toContain("chatgpt.com");
+  });
+
   it("warns and returns empty on a DOM with no card containers", () => {
     const warn = console.warn;
     console.warn = () => {};

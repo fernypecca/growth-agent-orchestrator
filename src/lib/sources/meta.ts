@@ -84,8 +84,13 @@ const KNOWN_LABELS = [
   "Sponsored",
   "Learn More",
   "Platforms",
+  "Language and Region",
   "Ads about social issues, elections or politics",
 ];
+const LANGUAGE_SELECTOR_RE =
+  /English|Español|Français|Deutsch|Italiano|Português|한국어|日本語|العربية|हिन्दी|Türkçe|Русский|ภาษาไทย|Tiếng Việt|Polski|Nederlands|Svenska|Dansk|Norsk|Suomi|Ελληνικά|Magyar|Čeština|Română|Українська|עברית|language|Lang/i;
+const CTA_PHRASE_RE =
+  /(Learn More|Sign Up|Shop Now|Contact Us|Get Started|Book Now|Buy Now|Subscribe|Download|Apply Now|See Details|Try Now|Read More|Join Now|Register|Install Now|Watch Now|Explore|Request Demo|Send Message|Send Email|Call Now|Order Now|Enroll Now|Claim Now|Start Free Trial|Donate|Vote Now|RSVP|Like Page|Get Offer|Get Quote|Get Directions|Get Tickets|Showtimes|Listen Now|Play Now|Use App|Send Gift|Track Order|See Menu|Start Order|Request Time|See More|Get the Offer)$/i;
 
 function stripTags(s: string): string {
   return s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -93,6 +98,58 @@ function stripTags(s: string): string {
 
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function stripScriptAndStyle(s: string): string {
+  return s
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ");
+}
+
+function stripLanguageSelectors(s: string): string {
+  return s.replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, (anchor) =>
+    LANGUAGE_SELECTOR_RE.test(stripTags(anchor)) ? " " : anchor,
+  );
+}
+
+function trimBlockToAd(block: string): string {
+  const boundaries = [CARD_MARKER, "System status", "</body>", "</html>"]
+    .map((marker) => block.indexOf(marker))
+    .filter((idx) => idx >= 0);
+  const end = boundaries.length > 0 ? Math.min(...boundaries) : block.length;
+  return block.slice(0, end);
+}
+
+function pickCta(
+  links: RegExpMatchArray[],
+): { cta: string; displayUrl: string } | null {
+  const anchors = links.map((m) => ({ href: m[1], text: stripTags(m[2]) }));
+  const real = anchors.filter(
+    (a) => a.text.length > 0 && !LANGUAGE_SELECTOR_RE.test(a.text),
+  );
+  if (real.length === 0) return null;
+  const ctaLike = real.filter(
+    (a) => a.text.length <= 60 && CTA_PHRASE_RE.test(a.text),
+  );
+  const chosen = ctaLike[ctaLike.length - 1] ?? real[real.length - 1];
+  const phrase = chosen.text.match(CTA_PHRASE_RE);
+  const cta = phrase ? phrase[1] : chosen.text;
+  const redirect = anchors.find((a) =>
+    a.href.startsWith("https://l.facebook.com/l.php?u="),
+  );
+  let displayUrl = "";
+  if (redirect) {
+    const m = redirect.href.match(/[?&]u=([^&]+)/);
+    if (m) {
+      try {
+        displayUrl = decodeURIComponent(m[1]);
+      } catch {
+        displayUrl = m[1];
+      }
+    }
+  }
+  return { cta, displayUrl };
 }
 
 export function extractAdsFromPayload(html: string, competitor: string): Ad[] {
@@ -104,7 +161,10 @@ export function extractAdsFromPayload(html: string, competitor: string): Ad[] {
     return [];
   }
   const ads: Ad[] = [];
-  for (const block of blocks) {
+  for (const rawBlock of blocks) {
+    const block = stripLanguageSelectors(
+      stripScriptAndStyle(trimBlockToAd(rawBlock)),
+    );
     const text = stripTags(block);
     if (!text.includes("Sponsored") && !text.includes("Library ID")) continue;
     const pageLink = block.match(
@@ -112,19 +172,9 @@ export function extractAdsFromPayload(html: string, competitor: string): Ad[] {
     );
     const pageName = pageLink ? stripTags(pageLink[1]) : competitor;
     const links = [...block.matchAll(/<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
-    const ctaLink = links[links.length - 1];
-    const cta = ctaLink ? stripTags(ctaLink[2]) : "";
-    let displayUrl = competitor;
-    if (ctaLink) {
-      const match = ctaLink[1].match(/[?&]u=([^&]+)/);
-      if (ctaLink[1].startsWith("https://l.facebook.com/l.php?u=") && match) {
-        try {
-          displayUrl = decodeURIComponent(match[1]);
-        } catch {
-          displayUrl = match[1];
-        }
-      }
-    }
+    const picked = pickCta(links);
+    const cta = picked ? picked.cta : "";
+    const displayUrl = picked && picked.displayUrl ? picked.displayUrl : competitor;
     let body = text.split("Sponsored").slice(1).join(" ");
     const ctaHeadline = cta.replace(/\s+Learn More$/i, "");
     for (const frag of [cta, ctaHeadline, "Learn More"]) {

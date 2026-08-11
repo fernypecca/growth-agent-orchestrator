@@ -11,14 +11,61 @@ const COMPETITORS = (process.env.SEED_COMPETITORS ?? "HubSpot,Salesloft,Outreach
   .map((s) => s.trim())
   .filter(Boolean);
 
-async function scrapeCompetitor(page: Page, competitor: string): Promise<Ad[]> {
-  await page.goto("https://www.facebook.com/ads/library/", {
-    waitUntil: "domcontentloaded",
-  });
-  await page.waitForTimeout(3000);
-  const url = `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&q=${encodeURIComponent(
-    competitor,
-  )}&media_type=all&search_type=keyword_exact_phrase`;
+const TYPEAHEAD_DOC_ID = "9755915494515334";
+
+type TypeaheadPage = {
+  page_id: string;
+  name: string;
+  page_alias?: string;
+  likes?: number;
+  category?: string;
+};
+
+async function resolvePageId(page: Page, query: string): Promise<TypeaheadPage | null> {
+  const results = (await page.evaluate(
+    async ({ docId, queryString }) => {
+      const body = new URLSearchParams();
+      body.set("fb_api_caller_class", "RelayModern");
+      body.set("fb_api_req_friendly_name", "useAdLibraryTypeaheadSuggestionDataSourceQuery");
+      body.set(
+        "variables",
+        JSON.stringify({ queryString, isMobile: false, country: "US", adType: "ALL" }),
+      );
+      body.set("doc_id", docId);
+      const res = await fetch("/api/graphql/", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: body.toString(),
+      });
+      const json = (await res.json()) as {
+        data?: { ad_library_main?: { typeahead_suggestions?: { page_results?: TypeaheadPage[] } } };
+      };
+      return json.data?.ad_library_main?.typeahead_suggestions?.page_results ?? [];
+    },
+    { docId: TYPEAHEAD_DOC_ID, queryString: query },
+  )) as TypeaheadPage[];
+
+  if (!Array.isArray(results) || results.length === 0) return null;
+
+  const q = query.toLowerCase();
+  const score = (p: TypeaheadPage): number => {
+    const name = (p.name || "").toLowerCase();
+    const alias = (p.page_alias || "").toLowerCase();
+    let s = 0;
+    if (name === q) s += 6;
+    else if (name.startsWith(q) || alias === q || alias.startsWith(q)) s += 4;
+    if (p.category === "Software Company") s += 3;
+    else if (p.category === "Product/service") s += 2;
+    if ((p.likes ?? 0) > 10000) s += 1;
+    return s;
+  };
+  return results.reduce<TypeaheadPage>((best, p) =>
+    score(p) > score(best) ? p : best,
+    results[0],
+  );
+}
+
+async function scrapeCompetitor(page: Page, competitor: string, url: string): Promise<Ad[]> {
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(8000);
   const html = await page.content();
@@ -28,6 +75,14 @@ async function scrapeCompetitor(page: Page, competitor: string): Promise<Ad[]> {
   }
   return extractAdsFromPayload(html, competitor);
 }
+
+const KEYWORD_URL = (competitor: string) =>
+  `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&q=${encodeURIComponent(
+    competitor,
+  )}&media_type=all&search_type=keyword_exact_phrase`;
+
+const PAGE_URL = (pageId: string) =>
+  `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&view_all_page_id=${pageId}&search_type=page&media_type=all`;
 
 async function main() {
   console.log(`Seeding Meta ads for: ${COMPETITORS.join(", ")}`);
@@ -39,11 +94,33 @@ async function main() {
     viewport: { width: 1280, height: 900 },
   });
   const page = await context.newPage();
+  await page.goto("https://www.facebook.com/ads/library/", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(4000);
+
   const ads: Ad[] = [];
   for (const competitor of COMPETITORS) {
-    const found = await scrapeCompetitor(page, competitor);
-    console.log(`[${competitor}] ${found.length} ads extracted`);
-    ads.push(...found);
+    const resolved = await resolvePageId(page, competitor);
+    if (resolved) {
+      console.log(
+        `[${competitor}] page search → "${resolved.name}" (${resolved.page_id})`,
+      );
+    } else {
+      console.warn(`[${competitor}] could not resolve a page — falling back to keyword search`);
+    }
+    const viaPage = resolved
+      ? await scrapeCompetitor(page, competitor, PAGE_URL(resolved.page_id))
+      : [];
+    const selected =
+      viaPage.length > 0
+        ? viaPage
+        : await scrapeCompetitor(page, competitor, KEYWORD_URL(competitor));
+    if (viaPage.length === 0) {
+      console.warn(
+        `[${competitor}] page search returned no ads (page name mismatch or no active ads) — falling back to keyword search`,
+      );
+    }
+    console.log(`[${competitor}] ${selected.length} ads extracted`);
+    ads.push(...selected);
   }
   await browser.close();
   const cache = { generatedAt: new Date().toISOString(), ads };
