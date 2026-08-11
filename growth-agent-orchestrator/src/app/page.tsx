@@ -215,7 +215,7 @@ export default function Home() {
     <main className="min-h-screen">
       <div className="max-w-6xl mx-auto px-6">
         <header className="pt-14 pb-8 text-center">
-          <p className="font-mono text-[11px] tracking-[0.3em] uppercase text-ink-2 mb-4">
+          <p className="font-mono text-[13px] tracking-[0.3em] uppercase text-ink-2 mb-4">
             AI Agent Orchestration
           </p>
           <h1 className="text-5xl md:text-6xl font-bold tracking-tight text-ink-1 text-balance">
@@ -244,7 +244,7 @@ export default function Home() {
             >
               <span className="font-semibold text-ink-1">Run configuration</span>
               <span className="flex items-center gap-3">
-                <span className="font-mono text-[10px] text-ink-3 hidden sm:block">
+                <span className="font-mono text-xs text-ink-3 hidden sm:block">
                   brand · competitors · persona
                 </span>
                 <span
@@ -349,7 +349,7 @@ export default function Home() {
                   )}
                   {!busy && count !== null && count > 0 && (
                     <span
-                      className={`font-mono text-[10px] px-1.5 py-0.5 rounded-full ${
+                      className={`font-mono text-xs px-1.5 py-0.5 rounded-full ${
                         isActive ? "bg-white/20" : "bg-mist-2 text-ink-2"
                       }`}
                     >
@@ -357,7 +357,7 @@ export default function Home() {
                     </span>
                   )}
                   {isActive && state.loading && (
-                    <span className="font-mono text-[10px] text-blue-2 pulse-dot">live</span>
+                    <span className="font-mono text-xs text-blue-2 pulse-dot">live</span>
                   )}
                 </button>
               );
@@ -433,7 +433,7 @@ export default function Home() {
                 <div className="rounded-2xl border border-line bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
                   <div className="flex items-center justify-between mb-5">
                     <h3 className="font-semibold text-ink-1">{state.sequences.persona}</h3>
-                    <span className="font-mono text-[10px] text-ink-3">
+                    <span className="font-mono text-xs text-ink-3">
                       {state.sequences.steps.length} steps
                     </span>
                   </div>
@@ -441,11 +441,11 @@ export default function Home() {
                     {state.sequences.steps.map((s, i) => (
                       <div key={i} className="fade-up" style={{ animationDelay: `${i * 60}ms` }}>
                         <div className="flex items-start gap-3">
-                          <span className="mt-0.5 shrink-0 w-6 h-6 rounded-full bg-mist-2 text-ink-2 font-mono text-[11px] flex items-center justify-center">
+                          <span className="mt-0.5 shrink-0 w-6 h-6 rounded-full bg-mist-2 text-ink-2 font-mono text-[13px] flex items-center justify-center">
                             {i + 1}
                           </span>
                           <div>
-                            <p className="font-mono text-[10px] uppercase tracking-widest text-blue-1">
+                            <p className="font-mono text-xs uppercase tracking-widest text-blue-1">
                               {s.purpose}
                             </p>
                             {s.subject && (
@@ -527,7 +527,7 @@ function OverviewTab({
             )}
             <p className="text-xs text-ink-2 mt-1">{k.label}</p>
             {loading && k.value === 0 && (
-              <p className="font-mono text-[9px] text-blue-1 flex items-center gap-1 mt-2">
+              <p className="font-mono text-[11px] text-blue-1 flex items-center gap-1 mt-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-1 pulse-dot" /> streaming
               </p>
             )}
@@ -662,7 +662,7 @@ function PipelineTracker({
                   {s.label}
                 </span>
               </div>
-              <span className="font-mono text-[9px] text-ink-3 hidden md:block pl-3">
+              <span className="font-mono text-[11px] text-ink-3 hidden md:block pl-3">
                 {s.hint}
               </span>
             </div>
@@ -694,7 +694,7 @@ function TabPane({
       <div className="flex items-center gap-2 mb-4">
         <h2 className="text-xl font-bold text-ink-1">{title}</h2>
         {count > 0 && (
-          <span className="font-mono text-[10px] text-ink-2 px-1.5 py-0.5 rounded bg-mist">
+          <span className="font-mono text-xs text-ink-2 px-1.5 py-0.5 rounded bg-mist">
             {count}
           </span>
         )}
@@ -745,7 +745,7 @@ function AdCard({ ad, index }: { ad: Ad; index: number }) {
       {ad.body.map((b, j) => (
         <p key={j} className="text-ink-2 text-sm mt-1">{b}</p>
       ))}
-      <p className="font-mono text-[10px] text-ink-3 mt-3">
+      <p className="font-mono text-xs text-ink-3 mt-3">
         {ad.platform} · {ad.spendRange ?? "spend n/a"}
       </p>
     </div>
@@ -760,7 +760,7 @@ function CoverageCard({ c, index }: { c: CoverageSummary; index: number }) {
     >
       <div className="flex items-center justify-between gap-2 mb-2">
         <h3 className="font-semibold text-ink-1">{c.competitor}</h3>
-        <span className={`px-2 py-0.5 rounded-full font-mono text-[10px] uppercase ${SIGNAL_STYLES[c.signal] ?? SIGNAL_STYLES.other}`}>
+        <span className={`px-2 py-0.5 rounded-full font-mono text-xs uppercase ${SIGNAL_STYLES[c.signal] ?? SIGNAL_STYLES.other}`}>
           {SIGNAL_LABEL[c.signal] ?? "other"}
         </span>
       </div>
@@ -792,13 +792,13 @@ function BattlecardCard({ c, index }: { c: Battlecard; index: number }) {
     >
       <div className="flex items-center justify-between">
         <h3 className="font-bold text-ink-1 text-lg">{c.competitor}</h3>
-        <span className="font-mono text-[9px] uppercase text-ink-3">battlecard</span>
+        <span className="font-mono text-[11px] uppercase text-ink-3">battlecard</span>
       </div>
       <p className="text-xs text-ink-3">
         Their position: <span className="text-ink-2">{c.positioning}</span>
       </p>
       <div className="rounded-xl bg-blue-1/10 border border-blue-1/15 px-3 py-2">
-        <p className="font-mono text-[9px] uppercase tracking-widest text-blue-1 mb-1">Our angle</p>
+        <p className="font-mono text-[11px] uppercase tracking-widest text-blue-1 mb-1">Our angle</p>
         <p className="text-sm text-ink-1">{c.messagingAngle}</p>
       </div>
       <TagBlock label="Their weaknesses" items={c.weaknesses} tone="pink" />
@@ -817,7 +817,7 @@ function AdCreativeCard({ a, index }: { a: AdCreative; index: number }) {
       style={{ animationDelay: `${index * 40}ms` }}
     >
       <div className="flex items-center justify-between">
-        <span className="font-mono text-[10px] uppercase tracking-widest text-violet-1">{a.channel}</span>
+        <span className="font-mono text-xs uppercase tracking-widest text-violet-1">{a.channel}</span>
         <button
           onClick={() => {
             navigator.clipboard.writeText(text).then(() => {
@@ -825,7 +825,7 @@ function AdCreativeCard({ a, index }: { a: AdCreative; index: number }) {
               setTimeout(() => setCopied(false), 1500);
             });
           }}
-          className="font-mono text-[10px] text-ink-3 hover:text-blue-1"
+          className="font-mono text-xs text-ink-3 hover:text-blue-1"
         >
           {copied ? "copied ✓" : "copy"}
         </button>
@@ -835,10 +835,10 @@ function AdCreativeCard({ a, index }: { a: AdCreative; index: number }) {
         <p key={j} className="text-sm text-ink-2">{b}</p>
       ))}
       <div className="flex items-center justify-between mt-1">
-        <span className="rounded-full bg-blue-1/10 text-blue-1 px-2.5 py-0.5 text-[11px] font-semibold">
+        <span className="rounded-full bg-blue-1/10 text-blue-1 px-2.5 py-0.5 text-[13px] font-semibold">
           {a.cta}
         </span>
-        <span className="font-mono text-[9px] text-ink-3 max-w-[45%] truncate" title={a.angle}>
+        <span className="font-mono text-[11px] text-ink-3 max-w-[45%] truncate" title={a.angle}>
           {a.angle}
         </span>
       </div>
@@ -855,7 +855,7 @@ function TagBlock({ label, items, tone }: { label: string; items: string[]; tone
   }[tone];
   return (
     <div>
-      <p className="font-mono text-[9px] uppercase tracking-widest text-ink-3 mb-1">{label}</p>
+      <p className="font-mono text-[11px] uppercase tracking-widest text-ink-3 mb-1">{label}</p>
       <ul className="space-y-1">
         {items.map((it, i) => (
           <li key={i} className={`text-xs ${styles}`}>· {it}</li>
@@ -873,7 +873,7 @@ function SourceBadge({ source }: { source: string }) {
     "google-ctc": "bg-blue-1/10 text-blue-1",
   };
   return (
-    <span className={`px-2 py-0.5 rounded-full font-mono text-[9px] uppercase ${color[source] ?? "bg-mist-2 text-ink-3"}`}>
+    <span className={`px-2 py-0.5 rounded-full font-mono text-[11px] uppercase ${color[source] ?? "bg-mist-2 text-ink-3"}`}>
       {source}
     </span>
   );
