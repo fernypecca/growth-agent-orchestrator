@@ -1,0 +1,30 @@
+{
+  "results": [
+    {
+      "incentivizedAd": false,
+      "advertiser": "Acme Corp",
+      "headline": "Slash your ACV by 30%",
+      "descriptions": ["Enterprise pricing done right.", "No annual lock-in."],
+      "displayUrl": "acme.io",
+      "spendRange": "500-1000 USD",
+      "impressionsRange": "10K-50K",
+      "startDate": "2026-01-01",
+      "endDate": "2026-07-31",
+      "platform": "DISPLAY|SEARCH",
+      "regions": ["US"]
+    },
+    {
+      "incentivizedAd": false,
+      "advertiser": "Acme Corp",
+      "headline": "Second campaign",
+      "descriptions": [],
+      "displayUrl": "acme.io/pricing",
+      "spendRange": "100-500 USD",
+      "impressionsRange": "1K-10K",
+      "startDate": "2026-03-01",
+      "endDate": "2026-07-31",
+      "platform": "YOUTUBE",
+      "regions": ["US"]
+    }
+  ]
+}
