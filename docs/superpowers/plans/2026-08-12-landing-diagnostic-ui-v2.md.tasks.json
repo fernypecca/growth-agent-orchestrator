@@ -1,0 +1,19 @@
+{
+  "planPath": "docs/superpowers/plans/2026-08-12-landing-diagnostic-ui-v2.md",
+  "tasks": [
+    {
+      "id": 1,
+      "subject": "Task 1: Pipeline tracker + loading skeleton",
+      "status": "pending",
+      "description": "**Goal:** Two new presentational components (Pipeline, ReportSkeleton) plus step tracking in page.tsx, so the 30s wait shows an animated 4-step tracker and a shimmering report placeholder.\n\n**Files:**\n- Create: `src/components/Pipeline.tsx`, `src/components/ReportSkeleton.tsx`, `src/components/__tests__/Pipeline.test.tsx`, `src/components/__tests__/ReportSkeleton.test.tsx`\n- Modify: `src/app/page.tsx`, `src/app/globals.css`, `vitest.config.ts`, `package.json` (add @testing-library/react + happy-dom)\n\n**Acceptance Criteria:**\n- [ ] Pipeline shows 4 steps (Fetching, Analyzing, Scoring, Screenshot) with states done/active/pending\n- [ ] page.tsx updates step (0-3) from status events; passes it to Pipeline\n- [ ] On stream error event, active pill turns error state\n- [ ] ReportSkeleton renders shimmered Overview-shaped placeholder during running\n- [ ] lint + 37 tests + build pass\n\n**Verify:** `cd landing-diagnostic && npm run lint && npm test && npm run build`\n\n```json:metadata\n{\"files\": [\"landing-diagnostic/src/components/Pipeline.tsx\", \"landing-diagnostic/src/components/ReportSkeleton.tsx\", \"landing-diagnostic/src/app/page.tsx\", \"landing-diagnostic/src/app/globals.css\"], \"verifyCommand\": \"cd landing-diagnostic && npm test -- src/components/__tests__/Pipeline.test.tsx src/components/__tests__/ReportSkeleton.test.tsx && npm run lint && npm run build\", \"acceptanceCriteria\": [\"5 component tests pass\", \"lint clean\", \"build succeeds\"]}\n```"
+    },
+    {
+      "id": 2,
+      "subject": "Task 2: Tabbed report",
+      "status": "pending",
+      "blockedBy": [1],
+      "description": "**Goal:** Refactor Report.tsx into four tabs (Resumen / Evidencia / Fixes / Variantes) with a sticky tab bar, replacing the long single-column layout.\n\n**Files:**\n- Modify: `src/components/Report.tsx` (full rewrite), `src/app/globals.css` (append tabs + overview CSS)\n\n**Acceptance Criteria:**\n- [ ] Sticky tab bar with 4 tabs; useState switches content, no routing\n- [ ] Resumen tab: ScoreBlock + Dimensions + screenshot (2-col grid >=1024px)\n- [ ] Evidencia tab: Evidence + strengths\n- [ ] Fixes tab: prioritized fixes\n- [ ] Variantes tab: 3 A/B/C cards\n- [ ] SPA banner + Copy as markdown preserved\n- [ ] lint + 37 tests + build pass\n\n**Verify:** `cd landing-diagnostic && npm run lint && npm test && npm run build`\n\n```json:metadata\n{\"files\": [\"landing-diagnostic/src/components/Report.tsx\", \"landing-diagnostic/src/app/globals.css\"], \"verifyCommand\": \"cd landing-diagnostic && npm run lint && npm test && npm run build\", \"acceptanceCriteria\": [\"lint clean\", \"37 tests pass\", \"build succeeds\"]}\n```"
+    }
+  ],
+  "lastUpdated": "2026-08-12T11:30:00Z"
+}
