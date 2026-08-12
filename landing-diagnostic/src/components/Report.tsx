@@ -13,8 +13,18 @@ type Props = {
   result: AnalyzeResult;
 };
 
+const TABS = [
+  { id: "overview", label: "Resumen" },
+  { id: "evidence", label: "Evidencia" },
+  { id: "fixes", label: "Fixes" },
+  { id: "variants", label: "Variantes" },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"];
+
 export default function Report({ result }: Props) {
   const { report } = result;
+  const [tab, setTab] = useState<TabId>("overview");
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -80,15 +90,29 @@ export default function Report({ result }: Props) {
         </div>
       )}
 
-      <div className="dashboard">
-        <aside className="rail">
-          <section className="card rail__score">
+      <div className="tabs" role="tablist" aria-label="Report sections">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            aria-controls={`panel-${t.id}`}
+            id={`tab-${t.id}`}
+            className={`tab${tab === t.id ? " tab--active" : ""}`}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "overview" && (
+        <div className="overview" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
+          <section className="card overview__rail">
             <ScoreBlock score={overallScore(report.scores)} verdict={report.verdict} />
             <Dimensions scores={report.scores} />
           </section>
-        </aside>
-
-        <div className="main">
           <section className="card">
             <p className="sec-head">Screenshot</p>
             {result.screenshot ? (
@@ -99,22 +123,15 @@ export default function Report({ result }: Props) {
               <div className="screenshot screenshot--empty">No screenshot</div>
             )}
           </section>
+        </div>
+      )}
 
+      {tab === "evidence" && (
+        <div className="tabs__pane" role="tabpanel" id="panel-evidence" aria-labelledby="tab-evidence">
           <section className="card">
             <p className="sec-head">Evidence</p>
             <Evidence evidence={report.evidence} />
           </section>
-
-          <section className="card">
-            <p className="sec-head">Prioritized fixes</p>
-            <Fixes fixes={report.fixes} />
-          </section>
-
-          <section className="card">
-            <p className="sec-head">Suggested variants</p>
-            <Variants variants={report.variants} />
-          </section>
-
           <section className="card">
             <p className="sec-head">Already working</p>
             <p className="good">
@@ -127,7 +144,25 @@ export default function Report({ result }: Props) {
             </p>
           </section>
         </div>
-      </div>
+      )}
+
+      {tab === "fixes" && (
+        <div className="tabs__pane" role="tabpanel" id="panel-fixes" aria-labelledby="tab-fixes">
+          <section className="card">
+            <p className="sec-head">Prioritized fixes</p>
+            <Fixes fixes={report.fixes} />
+          </section>
+        </div>
+      )}
+
+      {tab === "variants" && (
+        <div className="tabs__pane" role="tabpanel" id="panel-variants" aria-labelledby="tab-variants">
+          <section className="card">
+            <p className="sec-head">Suggested variants</p>
+            <Variants variants={report.variants} />
+          </section>
+        </div>
+      )}
     </div>
   );
 }
