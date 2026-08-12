@@ -590,7 +590,17 @@ button { font-family: inherit; }
   animation: pulse 1.2s ease-in-out infinite;
 }
 
+.pipeline--danger .pipeline__live-dot {
+  background: var(--red);
+  animation: pulse-danger 1.2s ease-in-out infinite;
+}
+
 @keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+@keyframes pulse-danger {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }
 }
@@ -691,4 +701,12 @@ button { font-family: inherit; }
 
 .report-skeleton__line.short {
   width: 60%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pipeline__live-dot,
+  .step--active svg,
+  .shimmer {
+    animation: none !important;
+  }
 }

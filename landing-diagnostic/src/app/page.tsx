@@ -91,10 +91,10 @@ export default function Home() {
     <main className="shell">
       <Hero url={url} onAnalyze={handleAnalyze} busy={status === "running"} statusLabel={statusLabel} />
 
-      {status === "running" && (
+      {(status === "running" || (status === "error" && errored)) && (
         <>
-          <Pipeline step={step} errored={errored} label={statusLabel} />
-          <ReportSkeleton />
+          <Pipeline step={step} errored={errored} label={statusLabel || "Analysis failed"} />
+          {status === "running" && <ReportSkeleton />}
         </>
       )}
 

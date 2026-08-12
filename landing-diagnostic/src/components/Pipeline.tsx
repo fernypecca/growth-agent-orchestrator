@@ -12,7 +12,7 @@ export default function Pipeline({ step, errored = false, label }: Props) {
   const active = Math.min(Math.max(step, 0), STEPS.length - 1);
 
   return (
-    <div className="pipeline" role="status" aria-live="polite">
+    <div className={`pipeline${errored ? " pipeline--danger" : ""}`} role="status" aria-live="polite">
       <div className="pipeline__live">
         <span className="pipeline__live-dot" aria-hidden="true" />
         <span className="pipeline__live-label">{label || `${STEPS[active]}…`}</span>
