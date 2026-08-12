@@ -3,10 +3,19 @@
 import { useState } from "react";
 import Hero from "@/components/Hero";
 import Report from "@/components/Report";
+import Pipeline from "@/components/Pipeline";
+import ReportSkeleton from "@/components/ReportSkeleton";
 import { readNdjson } from "@/lib/client-utils";
 import type { AnalyzeResult } from "@/lib/types";
 
 type Status = "idle" | "running" | "done" | "error";
+
+const STEP_INDEX: Record<string, number> = {
+  fetching: 0,
+  analyzing: 1,
+  score: 2,
+  screenshots: 3,
+};
 
 function initialUrl(): string {
   if (typeof window === "undefined") return "";
@@ -17,6 +26,8 @@ export default function Home() {
   const [url, setUrl] = useState(initialUrl);
   const [status, setStatus] = useState<Status>("idle");
   const [statusLabel, setStatusLabel] = useState("");
+  const [step, setStep] = useState(0);
+  const [errored, setErrored] = useState(false);
   const [result, setResult] = useState<AnalyzeResult | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -25,6 +36,8 @@ export default function Home() {
     setUrl(target);
     setStatus("running");
     setStatusLabel("");
+    setStep(0);
+    setErrored(false);
     setResult(null);
     setErrorMsg(null);
 
@@ -47,13 +60,16 @@ export default function Home() {
 
       await readNdjson(res, (ev) => {
         if (ev.type === "status") {
-          setStatusLabel((ev.data as { label: string }).label);
+          const d = ev.data as { step?: string; label: string };
+          setStatusLabel(d.label);
+          if (d.step && d.step in STEP_INDEX) setStep(STEP_INDEX[d.step]);
         } else if (ev.type === "done") {
           lastResult = ev.data as AnalyzeResult;
           setResult(lastResult);
         } else if (ev.type === "error") {
           lastError = (ev.data as { message: string }).message;
           setErrorMsg(lastError);
+          setErrored(true);
         }
       });
 
@@ -76,39 +92,10 @@ export default function Home() {
       <Hero url={url} onAnalyze={handleAnalyze} busy={status === "running"} statusLabel={statusLabel} />
 
       {status === "running" && (
-        <div
-          className="progress"
-          role="status"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "0.6rem",
-            marginTop: "1.2rem",
-            color: "var(--gray-2)",
-            fontSize: "0.9rem",
-          }}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M12 2a10 10 0 0 1 10 10"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-            >
-              <animateTransform
-                attributeName="transform"
-                type="rotate"
-                from="0 12 12"
-                to="360 12 12"
-                dur="0.8s"
-                repeatCount="indefinite"
-              />
-            </path>
-          </svg>
-          <span>{statusLabel ? `${statusLabel}…` : "Analyzing your page…"}</span>
-        </div>
+        <>
+          <Pipeline step={step} errored={errored} label={statusLabel} />
+          <ReportSkeleton />
+        </>
       )}
 
       {status === "error" && errorMsg && (
