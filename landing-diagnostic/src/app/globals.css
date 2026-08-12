@@ -227,30 +227,6 @@ button { font-family: inherit; }
   text-align: center;
 }
 
-/* ---------- Dashboard layout ---------- */
-.dashboard {
-  display: grid;
-  gap: 1.2rem;
-}
-
-.rail {
-  position: sticky;
-  top: 1.5rem;
-  align-self: start;
-  min-width: 0;
-}
-
-.main {
-  min-width: 0;
-}
-
-@media (min-width: 1024px) {
-  .dashboard {
-    grid-template-columns: minmax(260px, 340px) 1fr;
-    align-items: start;
-  }
-}
-
 /* ---------- Score block ---------- */
 .scorewrap {
   padding-bottom: 1.2rem;
@@ -548,10 +524,6 @@ button { font-family: inherit; }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 760px) {
-  .rail {
-    position: static;
-  }
-
   .variants {
     grid-template-columns: 1fr;
   }
@@ -729,7 +701,7 @@ button { font-family: inherit; }
   flex: 1;
   border: 0;
   background: transparent;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 0.55rem 0.5rem;
   font-size: 0.88rem;
   font-weight: 600;
@@ -746,6 +718,11 @@ button { font-family: inherit; }
 .tabs__pane {
   display: grid;
   gap: 1.2rem;
+}
+
+.tabs__pane .card + .card,
+.overview .card + .card {
+  margin-top: 0;
 }
 
 /* ---------- Overview grid ---------- */

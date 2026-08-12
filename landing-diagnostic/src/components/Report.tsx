@@ -27,6 +27,7 @@ export default function Report({ result }: Props) {
   const [tab, setTab] = useState<TabId>("overview");
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   function handleCopy() {
     if (typeof navigator === "undefined" || !navigator.clipboard) return;
@@ -37,7 +38,7 @@ export default function Report({ result }: Props) {
         timerRef.current = window.setTimeout(() => setCopied(false), 2000);
       },
       () => {
-        /* clipboard denied — fallback silent */
+        /* clipboard unavailable or denied — leave state untouched */
       },
     );
   }
@@ -90,15 +91,34 @@ export default function Report({ result }: Props) {
         </div>
       )}
 
-      <div className="tabs" role="tablist" aria-label="Report sections">
-        {TABS.map((t) => (
+      <div
+        className="tabs"
+        role="tablist"
+        aria-label="Report sections"
+        onKeyDown={(e) => {
+          const idx = TABS.findIndex((t) => t.id === tab);
+          let next: number | null = null;
+          if (e.key === "ArrowRight") next = (idx + 1) % TABS.length;
+          else if (e.key === "ArrowLeft") next = (idx - 1 + TABS.length) % TABS.length;
+          if (next !== null) {
+            e.preventDefault();
+            setTab(TABS[next].id);
+            tabRefs.current[next]?.focus();
+          }
+        }}
+      >
+        {TABS.map((t, i) => (
           <button
             key={t.id}
+            ref={(el) => {
+              tabRefs.current[i] = el;
+            }}
             type="button"
             role="tab"
             aria-selected={tab === t.id}
             aria-controls={`panel-${t.id}`}
             id={`tab-${t.id}`}
+            tabIndex={tab === t.id ? 0 : -1}
             className={`tab${tab === t.id ? " tab--active" : ""}`}
             onClick={() => setTab(t.id)}
           >
@@ -134,14 +154,18 @@ export default function Report({ result }: Props) {
           </section>
           <section className="card">
             <p className="sec-head">Already working</p>
-            <p className="good">
-              {report.strengths.map((s, i) => (
-                <span key={i}>
-                  {i > 0 && " · "}
-                  <b>{s}</b>
-                </span>
-              ))}
-            </p>
+            {report.strengths.length > 0 ? (
+              <p className="good">
+                {report.strengths.map((s, i) => (
+                  <span key={i}>
+                    {i > 0 && " · "}
+                    <b>{s}</b>
+                  </span>
+                ))}
+              </p>
+            ) : (
+              <p style={{ color: "var(--gray-2)", fontSize: "0.9rem" }}>No strengths noted</p>
+            )}
           </section>
         </div>
       )}
