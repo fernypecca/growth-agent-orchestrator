@@ -1,6 +1,6 @@
 # Landing Diagnostic UI V2 — Live Pipeline + Tabs Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers-extended-cc:subagent-driven-development (recommended) or superpowers-extended-cc:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers-extended-cc:subagent-driven-development (recommended) or superpowers-extended-cc:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add an animated 4-step pipeline + loading skeletons while the analysis runs, and reorganize the finished report into tabs (Resumen / Evidencia / Fixes / Variantes) to eliminate scroll.
 
@@ -23,17 +23,17 @@ Spec: `docs/superpowers/specs/2026-08-12-landing-diagnostic-ui-v2-design.md`
 - Modify: `src/app/globals.css` (append pipeline + shimmer + skeleton CSS)
 
 **Acceptance Criteria:**
-- [ ] `Pipeline` shows 4 steps (Fetching, Analyzing, Scoring, Screenshot) with states done/active/pending
-- [ ] `page.tsx` updates `step` (0-3) from the `status` events `step` field; passes it to `Pipeline`
-- [ ] On a stream `error` event, the active pill turns ✕ red while the stream finishes
-- [ ] `ReportSkeleton` renders a shimmered Overview-shaped placeholder during `running`
-- [ ] `npm run lint && npm test && npm run build` pass (still 32 tests)
+- [x] `Pipeline` shows 4 steps (Fetching, Analyzing, Scoring, Screenshot) with states done/active/pending
+- [x] `page.tsx` updates `step` (0-3) from the `status` events `step` field; passes it to `Pipeline`
+- [x] On a stream `error` event, the active pill turns ✕ red while the stream finishes
+- [x] `ReportSkeleton` renders a shimmered Overview-shaped placeholder during `running`
+- [x] `npm run lint && npm test && npm run build` pass (still 32 tests)
 
 **Verify:** `cd landing-diagnostic && npm run lint && npm test && npm run build`
 
 **Steps:**
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 First, add component-test tooling (currently `vitest.config.ts` uses `environment: "node"` and no testing-library is installed):
 
@@ -105,12 +105,12 @@ describe("ReportSkeleton", () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `cd "landing-diagnostic" && npm test -- src/components/__tests__/Pipeline.test.tsx src/components/__tests__/ReportSkeleton.test.tsx`
 Expected: FAIL — modules `@/components/Pipeline` / `@/components/ReportSkeleton` not found.
 
-- [ ] **Step 3: Create `src/components/Pipeline.tsx`** with exact content:
+- [x] **Step 3: Create `src/components/Pipeline.tsx`** with exact content:
 
 ```tsx
 "use client";
@@ -180,7 +180,7 @@ function Spinner() {
 }
 ```
 
-- [ ] **Step 4: Create `src/components/ReportSkeleton.tsx`** with exact content:
+- [x] **Step 4: Create `src/components/ReportSkeleton.tsx`** with exact content:
 
 ```tsx
 "use client";
@@ -204,7 +204,7 @@ export default function ReportSkeleton() {
 }
 ```
 
-- [ ] **Step 5: Modify `src/app/page.tsx`** — replace the whole file with:
+- [x] **Step 5: Modify `src/app/page.tsx`** — replace the whole file with:
 
 ```tsx
 "use client";
@@ -345,12 +345,12 @@ export default function Home() {
 }
 ```
 
-- [ ] **Step 6: Verify tests pass**
+- [x] **Step 6: Verify tests pass**
 
 Run: `cd "landing-diagnostic" && npm test -- src/components/__tests__/Pipeline.test.tsx src/components/__tests__/ReportSkeleton.test.tsx`
 Expected: 5 tests PASS (4 Pipeline + 1 ReportSkeleton).
 
-- [ ] **Step 7: Append CSS to `src/app/globals.css`** (at end of file):
+- [x] **Step 7: Append CSS to `src/app/globals.css`** (at end of file):
 
 ```css
 /* ---------- Pipeline ---------- */
@@ -486,12 +486,12 @@ Expected: 5 tests PASS (4 Pipeline + 1 ReportSkeleton).
 }
 ```
 
-- [ ] **Step 8: Full verify**
+- [x] **Step 8: Full verify**
 
 Run: `cd "landing-diagnostic" && npm run lint && npm test && npm run build`
 Expected: lint clean, all tests pass (32 existing + 5 new = 37), build succeeds.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 cd "/Users/fpeccatiello/Documents/Opencode Test"
@@ -512,19 +512,19 @@ Do not `git add -A`. Unrelated uncommitted changes in `speed-to-lead-calculator/
 - Modify: `src/app/globals.css` (append tabs + overview CSS)
 
 **Acceptance Criteria:**
-- [ ] Sticky tab bar with 4 tabs; `useState` switches content, no URL routing
-- [ ] Resumen tab: ScoreBlock + Dimensions + screenshot (2-col grid ≥1024px)
-- [ ] Evidencia tab: Evidence list + "Already working" strengths
-- [ ] Fixes tab: prioritized fixes
-- [ ] Variantes tab: 3 A/B/C cards
-- [ ] Existing SPA banner and "Copy as markdown" (via `toMarkdown`) preserved
-- [ ] `npm run lint && npm test && npm run build` pass
+- [x] Sticky tab bar with 4 tabs; `useState` switches content, no URL routing
+- [x] Resumen tab: ScoreBlock + Dimensions + screenshot (2-col grid ≥1024px)
+- [x] Evidencia tab: Evidence list + "Already working" strengths
+- [x] Fixes tab: prioritized fixes
+- [x] Variantes tab: 3 A/B/C cards
+- [x] Existing SPA banner and "Copy as markdown" (via `toMarkdown`) preserved
+- [x] `npm run lint && npm test && npm run build` pass
 
 **Verify:** `cd landing-diagnostic && npm run lint && npm test && npm run build`
 
 **Steps:**
 
-- [ ] **Step 1: Rewrite `src/components/Report.tsx`** with exact content:
+- [x] **Step 1: Rewrite `src/components/Report.tsx`** with exact content:
 
 ```tsx
 "use client";
@@ -697,7 +697,7 @@ export default function Report({ result }: Props) {
 }
 ```
 
-- [ ] **Step 2: Append CSS to `src/app/globals.css`** (at end of file):
+- [x] **Step 2: Append CSS to `src/app/globals.css`** (at end of file):
 
 ```css
 /* ---------- Tabs ---------- */
@@ -760,16 +760,16 @@ export default function Report({ result }: Props) {
 }
 ```
 
-- [ ] **Step 3: Full verify**
+- [x] **Step 3: Full verify**
 
 Run: `cd "landing-diagnostic" && npm run lint && npm test && npm run build`
 Expected: lint clean, all tests pass (37 total — no new tests in this task), build succeeds.
 
-- [ ] **Step 4: Manual visual check**
+- [x] **Step 4: Manual visual check**
 
 With the dev server running (`npm run dev`, currently on `http://localhost:3001`), run a real URL and confirm: the 4 tabs switch content, sticky tab bar stays put, Overview shows score+screenshot side by side on desktop, "Copy as markdown" still works. If the server is not running, note it in the report — do not fake it.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 cd "/Users/fpeccatiello/Documents/Opencode Test"

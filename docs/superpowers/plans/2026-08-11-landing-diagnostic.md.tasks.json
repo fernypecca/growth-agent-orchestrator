@@ -1,0 +1,87 @@
+{
+  "planPath": "docs/superpowers/plans/2026-08-11-landing-diagnostic.md",
+  "tasks": [
+    {
+      "id": 1,
+      "subject": "Task 1: Scaffold project + config + minimal shell",
+      "status": "completed",
+      "description": "**Goal:** A green, installable Next.js app with config, aliases, test setup, and a minimal shell.\n\n**Files:** Create landing-diagnostic/package.json, tsconfig.json, next.config.ts, vitest.config.ts, eslint.config.mjs, .gitignore, .env.example, src/app/layout.tsx, src/app/globals.css, src/app/page.tsx\n\n**Acceptance Criteria:** npm install succeeds; npm run build succeeds; npm test exits 0 with @->src alias; design tokens in globals.css\n\n**Verify:** npm install && npm run build && npm test\n\n```json:metadata\n{\"files\": [\"landing-diagnostic/package.json\", \"landing-diagnostic/tsconfig.json\", \"landing-diagnostic/next.config.ts\", \"landing-diagnostic/vitest.config.ts\", \"landing-diagnostic/eslint.config.mjs\", \"landing-diagnostic/.gitignore\", \"landing-diagnostic/.env.example\", \"landing-diagnostic/src/app/layout.tsx\", \"landing-diagnostic/src/app/globals.css\", \"landing-diagnostic/src/app/page.tsx\"], \"verifyCommand\": \"cd landing-diagnostic && npm install && npm run build && npm test\", \"acceptanceCriteria\": [\"build succeeds\", \"tests exit 0\"]}\n```"
+    },
+    {
+      "id": 2,
+      "subject": "Task 2: Types + URL fetcher",
+      "status": "completed",
+      "blockedBy": [
+        1
+      ],
+      "description": "**Goal:** Shared report types and a validated, timeout-bounded server-side HTML fetcher with tests.\n\n**Files:** Create landing-diagnostic/src/lib/types.ts, landing-diagnostic/src/lib/fetcher.ts, landing-diagnostic/src/lib/__tests__/fetcher.test.ts\n\n**Acceptance Criteria:** normalizeUrl adds https:// and rejects junk; fetchHtml returns {url, html}, throws on non-2xx/empty/oversized/timeout; tests pass\n\n**Verify:** npm test -- src/lib/__tests__/fetcher.test.ts\n\n```json:metadata\n{\"files\": [\"landing-diagnostic/src/lib/types.ts\", \"landing-diagnostic/src/lib/fetcher.ts\", \"landing-diagnostic/src/lib/__tests__/fetcher.test.ts\"], \"verifyCommand\": \"cd landing-diagnostic && npm test -- src/lib/__tests__/fetcher.test.ts\", \"acceptanceCriteria\": [\"all fetcher tests pass\"]}\n```"
+    },
+    {
+      "id": 3,
+      "subject": "Task 3: Heuristics engine",
+      "status": "completed",
+      "blockedBy": [
+        2
+      ],
+      "description": "**Goal:** Deterministic parser producing HeuristicReport: headings, hero text, CTA labels, form info, trust counts, SPA detection, checks map.\n\n**Files:** Create landing-diagnostic/src/lib/heuristics.ts, landing-diagnostic/src/lib/__tests__/heuristics.test.ts\n\n**Acceptance Criteria:** extracts structure; detects SPA markers; checks include h1/outcomeAboveFold/ctaAboveFold/formPresent/formLowFriction/consent/trustElements/mobileViewport; tests pass on good + bad/SPA fixtures\n\n**Verify:** npm test -- src/lib/__tests__/heuristics.test.ts\n\n```json:metadata\n{\"files\": [\"landing-diagnostic/src/lib/heuristics.ts\", \"landing-diagnostic/src/lib/__tests__/heuristics.test.ts\"], \"verifyCommand\": \"cd landing-diagnostic && npm test -- src/lib/__tests__/heuristics.test.ts\", \"acceptanceCriteria\": [\"all heuristics tests pass\"]}\n```"
+    },
+    {
+      "id": 4,
+      "subject": "Task 4: LLM layer + client utilities",
+      "status": "completed",
+      "blockedBy": [
+        2
+      ],
+      "description": "**Goal:** Port complete/completeJSON/resolveModel/QUALITY_BAR and readNdjson, plus overallScore + toMarkdown.\n\n**Files:** Create landing-diagnostic/src/lib/llm.ts, landing-diagnostic/src/lib/client-utils.ts, landing-diagnostic/src/lib/__tests__/llm.test.ts\n\n**Acceptance Criteria:** completeJSON validates/retries/escalates/throws; resolveModel env defaults; readNdjson skips malformed lines; overallScore averages; toMarkdown renders full report; tests pass\n\n**Verify:** npm test -- src/lib/__tests__/llm.test.ts\n\n```json:metadata\n{\"files\": [\"landing-diagnostic/src/lib/llm.ts\", \"landing-diagnostic/src/lib/client-utils.ts\", \"landing-diagnostic/src/lib/__tests__/llm.test.ts\"], \"verifyCommand\": \"cd landing-diagnostic && npm test -- src/lib/__tests__/llm.test.ts\", \"acceptanceCriteria\": [\"all llm tests pass\"]}\n```"
+    },
+    {
+      "id": 5,
+      "subject": "Task 5: Screenshot service",
+      "status": "completed",
+      "blockedBy": [
+        2
+      ],
+      "description": "**Goal:** Server-side wrapper around an external rendering service returning a data-URL PNG or null (never throws).\n\n**Files:** Create landing-diagnostic/src/lib/screenshot.ts, landing-diagnostic/src/lib/__tests__/screenshot.test.ts\n\n**Acceptance Criteria:** returns data:image/png;base64 on success; null on non-OK/empty/network error; tests pass\n\n**Verify:** npm test -- src/lib/__tests__/screenshot.test.ts\n\n```json:metadata\n{\"files\": [\"landing-diagnostic/src/lib/screenshot.ts\", \"landing-diagnostic/src/lib/__tests__/screenshot.test.ts\"], \"verifyCommand\": \"cd landing-diagnostic && npm test -- src/lib/__tests__/screenshot.test.ts\", \"acceptanceCriteria\": [\"all screenshot tests pass\"]}\n```"
+    },
+    {
+      "id": 6,
+      "subject": "Task 6: Report generation (LLM contract)",
+      "status": "completed",
+      "blockedBy": [
+        3,
+        4
+      ],
+      "description": "**Goal:** CRO analyst system prompt, page->prompt builder, strict isValidReport validator, generateReport wired to completeJSON.\n\n**Files:** Create landing-diagnostic/src/lib/analyze.ts, landing-diagnostic/src/lib/__tests__/analyze.test.ts\n\n**Acceptance Criteria:** isValidReport accepts well-formed and rejects malformed reports; generateReport calls completeJSON with page data + checks; tests pass\n\n**Verify:** npm test -- src/lib/__tests__/analyze.test.ts\n\n```json:metadata\n{\"files\": [\"landing-diagnostic/src/lib/analyze.ts\", \"landing-diagnostic/src/lib/__tests__/analyze.test.ts\"], \"verifyCommand\": \"cd landing-diagnostic && npm test -- src/lib/__tests__/analyze.test.ts\", \"acceptanceCriteria\": [\"all analyze tests pass\"]}\n```"
+    },
+    {
+      "id": 7,
+      "subject": "Task 7: Streaming API route",
+      "status": "completed",
+      "blockedBy": [
+        5,
+        6
+      ],
+      "description": "**Goal:** POST /api/analyze streams NDJSON status events + final report with keep-alive pings and honest error events.\n\n**Files:** Create landing-diagnostic/src/app/api/analyze/route.ts, landing-diagnostic/src/app/api/analyze/__tests__/route.test.ts\n\n**Acceptance Criteria:** 400 on missing url; invalid URL -> error event; valid URL -> status(fetching/analyzing/score/screenshots) then done with AnalyzeResult; fetch failure -> error event; route smoke tests pass\n\n**Verify:** npm test -- src/app/api/analyze/__tests__/route.test.ts\n\n```json:metadata\n{\"files\": [\"landing-diagnostic/src/app/api/analyze/route.ts\", \"landing-diagnostic/src/app/api/analyze/__tests__/route.test.ts\"], \"verifyCommand\": \"cd landing-diagnostic && npm test -- src/app/api/analyze/__tests__/route.test.ts\", \"acceptanceCriteria\": [\"all route tests pass\"]}\n```"
+    },
+    {
+      "id": 8,
+      "subject": "Task 8: UI components + full stylesheet",
+      "status": "completed",
+      "blockedBy": [
+        1
+      ],
+      "description": "**Goal:** All presentational components (Hero, Report, ScoreBlock, Dimensions, Evidence, Fixes, Variants) + full Apple-clean stylesheet.\n\n**Files:** Create src/components/{Hero,Report,ScoreBlock,Dimensions,Evidence,Fixes,Variants}.tsx; Modify src/app/globals.css, src/app/page.tsx (temporary wiring)\n\n**Acceptance Criteria:** components render with report data; min type >= 0.8rem; color only for meaning; npm run build succeeds; horizontal dashboard layout\n\n**Verify:** npm run build\n\n```json:metadata\n{\"files\": [\"landing-diagnostic/src/components/Hero.tsx\", \"landing-diagnostic/src/components/Report.tsx\", \"landing-diagnostic/src/components/ScoreBlock.tsx\", \"landing-diagnostic/src/components/Dimensions.tsx\", \"landing-diagnostic/src/components/Evidence.tsx\", \"landing-diagnostic/src/components/Fixes.tsx\", \"landing-diagnostic/src/components/Variants.tsx\", \"landing-diagnostic/src/app/globals.css\", \"landing-diagnostic/src/app/page.tsx\"], \"verifyCommand\": \"cd landing-diagnostic && npm run build\", \"acceptanceCriteria\": [\"build succeeds\"]}\n```"
+    },
+    {
+      "id": 9,
+      "subject": "Task 9: Wire streaming into the page + final verification",
+      "status": "completed",
+      "blockedBy": [
+        7,
+        8
+      ],
+      "description": "**Goal:** Real page.tsx state machine: POST /api/analyze, stream NDJSON, status labels, error states with retry, SPA warning, Markdown copy, README, full verification.\n\n**Files:** Modify landing-diagnostic/src/app/page.tsx, landing-diagnostic/src/components/Report.tsx; Create landing-diagnostic/README.md\n\n**Acceptance Criteria:** streaming works; error banner + retry; SPA warning; copy as markdown; lint + test + build all pass; manual check on a real URL\n\n**Verify:** npm run lint && npm test && npm run build\n\n```json:metadata\n{\"files\": [\"landing-diagnostic/src/app/page.tsx\", \"landing-diagnostic/src/components/Report.tsx\", \"landing-diagnostic/README.md\"], \"verifyCommand\": \"cd landing-diagnostic && npm run lint && npm test && npm run build\", \"acceptanceCriteria\": [\"lint clean\", \"tests pass\", \"build succeeds\"]}\n```"
+    }
+  ],
+  "lastUpdated": "2026-08-11T23:50:00Z"
+}

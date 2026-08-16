@@ -1,0 +1,68 @@
+{
+  "planPath": "docs/superpowers/plans/2026-08-16-reactor.md",
+  "tasks": [
+    {
+      "id": 0,
+      "subject": "Task 1: Scaffold the Next.js app",
+      "status": "pending",
+      "description": "**Goal:** A buildable Next.js 16 + Tailwind v4 + Vitest project at `reactor/` with the orchestrator's config files, design tokens, and a placeholder home page.\n\n**Files:**\n- Create: `reactor/package.json`, `reactor/next.config.ts`, `reactor/tsconfig.json`, `reactor/eslint.config.mjs`, `reactor/postcss.config.mjs`, `reactor/vitest.config.ts`, `reactor/.gitignore`, `reactor/.env.example`, `reactor/src/app/layout.tsx`, `reactor/src/app/globals.css`, `reactor/src/app/page.tsx`\n\n**Acceptance Criteria:**\n- [ ] `npm run build` succeeds\n- [ ] `npm run lint` succeeds\n- [ ] `npm test` succeeds\n- [ ] Root layout uses Apple-grade font stack and the `reactor` title\n\n**Verify:** `npm run build && npm run lint && npm test` → all pass\n\n```json:metadata\n{\"files\": [\"reactor/package.json\", \"reactor/next.config.ts\", \"reactor/tsconfig.json\", \"reactor/eslint.config.mjs\", \"reactor/postcss.config.mjs\", \"reactor/vitest.config.ts\", \"reactor/.gitignore\", \"reactor/.env.example\", \"reactor/src/app/layout.tsx\", \"reactor/src/app/globals.css\", \"reactor/src/app/page.tsx\"], \"verifyCommand\": \"npm run build && npm run lint && npm test\", \"acceptanceCriteria\": [\"npm run build succeeds\", \"npm run lint succeeds\", \"npm test succeeds\", \"Root layout uses Apple-grade font stack and reactor title\"]}\n```"
+    },
+    {
+      "id": 1,
+      "subject": "Task 2: Types + demo audience data + expander",
+      "status": "pending",
+      "blockedBy": [0],
+      "description": "**Goal:** `types.ts` with all shared types, and `audiences.ts` with 3 demo audiences of ~30 followers each, expanded deterministically from compact definitions.\n\n**Files:**\n- Create: `reactor/src/lib/types.ts`, `reactor/src/lib/audiences.ts`, `reactor/src/lib/__tests__/audiences.test.ts`\n\n**Acceptance Criteria:**\n- [ ] `expandAudience` returns the exact number of profiles declared in the raw definition\n- [ ] Every profile has a unique `id` and non-empty `handle`, `name`, `bio`, `objection`, `segment`\n- [ ] Every `audience.segments` entry has matching profiles\n- [ ] The expander is deterministic: two calls return deep-equal arrays\n\n**Verify:** `npx vitest run src/lib/__tests__/audiences.test.ts`\n\n```json:metadata\n{\"files\": [\"reactor/src/lib/types.ts\", \"reactor/src/lib/audiences.ts\", \"reactor/src/lib/__tests__/audiences.test.ts\"], \"verifyCommand\": \"npx vitest run src/lib/__tests__/audiences.test.ts\", \"acceptanceCriteria\": [\"expandAudience returns the declared profile count\", \"unique ids and non-empty fields\", \"segments have matching profiles\", \"deterministic expansion\"]}\n```"
+    },
+    {
+      "id": 2,
+      "subject": "Task 3: Pure aggregation engine",
+      "status": "pending",
+      "blockedBy": [1],
+      "description": "**Goal:** `aggregate.ts` with pure, tested functions for average scores, objection clustering, segment scores, and best-variant selection.\n\n**Files:**\n- Create: `reactor/src/lib/aggregate.ts`, `reactor/src/lib/__tests__/aggregate.test.ts`\n\n**Acceptance Criteria:**\n- [ ] `avgScore` returns the mean of reaction scores, rounded to 1 decimal\n- [ ] `objectionClusters` groups reactions by the leading objection keyword, capped with 3 examples each, sorted by count desc\n- [ ] `segmentScores` returns one `{segment, avg}` per segment present\n- [ ] `pickBestVariant` returns the id of the highest avg score (ties → first)\n- [ ] `buildVariantResult` assembles a full `VariantResult` from raw reactions\n\n**Verify:** `npx vitest run src/lib/__tests__/aggregate.test.ts`\n\n```json:metadata\n{\"files\": [\"reactor/src/lib/aggregate.ts\", \"reactor/src/lib/__tests__/aggregate.test.ts\"], \"verifyCommand\": \"npx vitest run src/lib/__tests__/aggregate.test.ts\", \"acceptanceCriteria\": [\"avgScore mean rounded to 1 decimal\", \"objectionClusters grouped/sorted/capped\", \"segmentScores per segment\", \"pickBestVariant highest avg, ties first\", \"buildVariantResult assembles full result\"]}\n```"
+    },
+    {
+      "id": 3,
+      "subject": "Task 4: Deterministic fallback",
+      "status": "pending",
+      "blockedBy": [1],
+      "description": "**Goal:** `fallback.ts` generates score/comment/objection from a follower profile and copy without any LLM, so the demo always works even if the API is down.\n\n**Files:**\n- Create: `reactor/src/lib/fallback.ts`, `reactor/src/lib/__tests__/fallback.test.ts`\n\n**Acceptance Criteria:**\n- [ ] Returns one `Reaction` per profile\n- [ ] Score is 0-100 and deterministically driven by interest overlap with the copy\n- [ ] Comment is non-empty and never lorem ipsum\n- [ ] Objection is empty for high scores, non-empty for low scores\n\n**Verify:** `npx vitest run src/lib/__tests__/fallback.test.ts`\n\n```json:metadata\n{\"files\": [\"reactor/src/lib/fallback.ts\", \"reactor/src/lib/__tests__/fallback.test.ts\"], \"verifyCommand\": \"npx vitest run src/lib/__tests__/fallback.test.ts\", \"acceptanceCriteria\": [\"one reaction per profile\", \"deterministic scoring\", \"non-empty comments\", \"objection only for low scores\"]}\n```"
+    },
+    {
+      "id": 4,
+      "subject": "Task 5: LLM + simulation engine",
+      "status": "pending",
+      "blockedBy": [1],
+      "description": "**Goal:** Copy `llm.ts` from the orchestrator, then build `simulate.ts` — a batched engine that streams reactions per batch, using the LLM and falling back to `fallbackReactions` per batch on failure.\n\n**Files:**\n- Create: `reactor/src/lib/llm.ts`, `reactor/src/lib/simulate.ts`, `reactor/src/lib/__tests__/simulate.test.ts`\n\n**Acceptance Criteria:**\n- [ ] `simulateVariant` splits profiles into batches of 10 and calls the LLM once per batch\n- [ ] Returns a flattened `Reaction[]` covering every profile\n- [ ] When the LLM rejects for a batch, that batch falls back to `fallbackReactions`\n- [ ] Deduplicates: never returns two reactions for the same `followerId`\n\n**Verify:** `npx vitest run src/lib/__tests__/simulate.test.ts`\n\n```json:metadata\n{\"files\": [\"reactor/src/lib/llm.ts\", \"reactor/src/lib/simulate.ts\", \"reactor/src/lib/__tests__/simulate.test.ts\"], \"verifyCommand\": \"npx vitest run src/lib/__tests__/simulate.test.ts\", \"acceptanceCriteria\": [\"batches of 10, one LLM call each\", \"flattened Reaction[] covering every profile\", \"per-batch fallback on LLM failure\", \"no duplicate followerIds\"]}\n```"
+    },
+    {
+      "id": 5,
+      "subject": "Task 6: Rewrite agent",
+      "status": "pending",
+      "blockedBy": [4],
+      "description": "**Goal:** `rewrite.ts` takes both variant results and produces a single recommended rewrite plus a one-line reason.\n\n**Files:**\n- Create: `reactor/src/lib/rewrite.ts`, `reactor/src/lib/__tests__/rewrite.test.ts`\n\n**Acceptance Criteria:**\n- [ ] Returns `{ rewrite: string, why: string }` with non-empty fields\n- [ ] Falls back to the best variant's copy when the LLM fails\n\n**Verify:** `npx vitest run src/lib/__tests__/rewrite.test.ts`\n\n```json:metadata\n{\"files\": [\"reactor/src/lib/rewrite.ts\", \"reactor/src/lib/__tests__/rewrite.test.ts\"], \"verifyCommand\": \"npx vitest run src/lib/__tests__/rewrite.test.ts\", \"acceptanceCriteria\": [\"returns rewrite and why\", \"falls back to best variant copy on failure\"]}\n```"
+    },
+    {
+      "id": 6,
+      "subject": "Task 7: Streaming API route",
+      "status": "pending",
+      "blockedBy": [2, 4, 5],
+      "description": "**Goal:** `POST /api/simulate` validates input, streams NDJSON events, runs per-variant simulations in parallel, computes aggregates, and emits the rewrite.\n\n**Files:**\n- Create: `reactor/src/app/api/simulate/route.ts`, `reactor/src/lib/client-utils.ts` (copy)\n\n**Acceptance Criteria:**\n- [ ] 400 on invalid body, 404 on unknown audience\n- [ ] Emits `variant_start`, one `reactions` event per batch, `variant_done` per variant\n- [ ] Emits `results`, then `done`\n- [ ] Emits `error` on failure; stream always closes\n\n**Verify:** `npm run build`; manual curl of `/api/simulate`\n\n```json:metadata\n{\"files\": [\"reactor/src/app/api/simulate/route.ts\", \"reactor/src/lib/client-utils.ts\"], \"verifyCommand\": \"npm run build\", \"acceptanceCriteria\": [\"400 invalid body\", \"NDJSON event ordering\", \"stream always closes\"]}\n```"
+    },
+    {
+      "id": 7,
+      "subject": "Task 8: Frontend wizard",
+      "status": "pending",
+      "blockedBy": [6],
+      "description": "**Goal:** Replace the placeholder page with a 4-step wizard: choose audience → write copy (1-2 variants) → watch simulated reactions stream in → results panel with scores, objection clusters, segment breakdown, and the rewrite.\n\n**Files:**\n- Create: `reactor/src/app/page.tsx` (overwrite placeholder)\n\n**Acceptance Criteria:**\n- [ ] Step 1 lists the 3 demo audiences as selectable cards with segment chips\n- [ ] Step 2 has textareas for variant A and optional variant B\n- [ ] Step 3 streams reactions with comment + score badge\n- [ ] Step 4 shows avg score, winner badge, objection clusters, segment bars, rewrite\n- [ ] Responsive at 375px; no `alert()`\n\n**Verify:** `npm run build && npm run lint`; manual smoke test with fallback\n\n```json:metadata\n{\"files\": [\"reactor/src/app/page.tsx\"], \"verifyCommand\": \"npm run build && npm run lint\", \"acceptanceCriteria\": [\"4-step wizard renders\", \"reactions stream in\", \"results panel complete\", \"responsive, no alert()\"]}\n```"
+    },
+    {
+      "id": 8,
+      "subject": "Task 9: README + final verification",
+      "status": "pending",
+      "blockedBy": [7],
+      "description": "**Goal:** Document the project and run the full verification suite.\n\n**Files:**\n- Create: `reactor/README.md`\n\n**Acceptance Criteria:**\n- [ ] README explains product, quick start, env vars, deploy\n- [ ] `npm run lint`, `npm test`, `npm run build` all pass\n\n**Verify:** `npm run lint && npm test && npm run build`\n\n```json:metadata\n{\"files\": [\"reactor/README.md\"], \"verifyCommand\": \"npm run lint && npm test && npm run build\", \"acceptanceCriteria\": [\"README complete\", \"lint/test/build pass\"]}\n```"
+    }
+  ],
+  "lastUpdated": "2026-08-16"
+}
