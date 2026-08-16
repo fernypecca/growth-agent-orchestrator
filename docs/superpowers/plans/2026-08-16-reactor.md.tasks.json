@@ -52,14 +52,14 @@
     {
       "id": 7,
       "subject": "Task 8: Frontend wizard",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [6],
       "description": "**Goal:** Replace the placeholder page with a 4-step wizard: choose audience → write copy (1-2 variants) → watch simulated reactions stream in → results panel with scores, objection clusters, segment breakdown, and the rewrite.\n\n**Files:**\n- Create: `reactor/src/app/page.tsx` (overwrite placeholder)\n\n**Acceptance Criteria:**\n- [ ] Step 1 lists the 3 demo audiences as selectable cards with segment chips\n- [ ] Step 2 has textareas for variant A and optional variant B\n- [ ] Step 3 streams reactions with comment + score badge\n- [ ] Step 4 shows avg score, winner badge, objection clusters, segment bars, rewrite\n- [ ] Responsive at 375px; no `alert()`\n\n**Verify:** `npm run build && npm run lint`; manual smoke test with fallback\n\n```json:metadata\n{\"files\": [\"reactor/src/app/page.tsx\"], \"verifyCommand\": \"npm run build && npm run lint\", \"acceptanceCriteria\": [\"4-step wizard renders\", \"reactions stream in\", \"results panel complete\", \"responsive, no alert()\"]}\n```"
     },
     {
       "id": 8,
       "subject": "Task 9: README + final verification",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [7],
       "description": "**Goal:** Document the project and run the full verification suite.\n\n**Files:**\n- Create: `reactor/README.md`\n\n**Acceptance Criteria:**\n- [ ] README explains product, quick start, env vars, deploy\n- [ ] `npm run lint`, `npm test`, `npm run build` all pass\n\n**Verify:** `npm run lint && npm test && npm run build`\n\n```json:metadata\n{\"files\": [\"reactor/README.md\"], \"verifyCommand\": \"npm run lint && npm test && npm run build\", \"acceptanceCriteria\": [\"README complete\", \"lint/test/build pass\"]}\n```"
     }
