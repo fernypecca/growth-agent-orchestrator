@@ -1,0 +1,40 @@
+{
+  "planPath": "docs/superpowers/plans/2026-08-16-reactor-live-engagement.md",
+  "tasks": [
+    {
+      "id": 0,
+      "subject": "Task 1: Engagement module",
+      "status": "pending",
+      "description": "**Goal:** Pure `engagementFromReaction` + `sumEngagement` that derive a deterministic engagement ripple from a reaction score.\n\n**Files:**\n- Create: `reactor/src/lib/engagement.ts`\n- Test: `reactor/src/lib/__tests__/engagement.test.ts`\n\n**Acceptance Criteria:**\n- [ ] `engagementFromReaction({score: n})` returns `{likes, replies, reposts, impressions}` per the spec table\n- [ ] Likes/impressions monotonic with score; bounds safe at score 0 and 100\n- [ ] `sumEngagement` aggregates a list\n\n**Verify:** `npx vitest run src/lib/__tests__/engagement.test.ts` → 5 passing\n\n```json:metadata\n{\"files\": [\"reactor/src/lib/engagement.ts\"], \"verifyCommand\": \"npx vitest run src/lib/__tests__/engagement.test.ts\", \"acceptanceCriteria\": [\"engagementFromReaction returns per-score ripple\", \"monotonic + bounds\", \"sumEngagement aggregates\"]}\n```"
+    },
+    {
+      "id": 1,
+      "subject": "Task 2: Wire engagement into types + aggregation",
+      "status": "pending",
+      "blockedBy": [0],
+      "description": "**Goal:** Add `Engagement` to the public types and have `buildVariantResult` compute it, fixing the existing test literals.\n\n**Files:**\n- Modify: `reactor/src/lib/types.ts`, `reactor/src/lib/aggregate.ts`, `reactor/src/lib/__tests__/aggregate.test.ts`, `reactor/src/lib/__tests__/rewrite.test.ts`\n\n**Acceptance Criteria:**\n- [ ] `VariantResult` has `engagement: Engagement`\n- [ ] `buildVariantResult` returns a non-zero engagement derived from reactions\n- [ ] `npm test` still green\n\n**Verify:** `npm test` → all pass\n\n```json:metadata\n{\"files\": [\"reactor/src/lib/types.ts\", \"reactor/src/lib/aggregate.ts\"], \"verifyCommand\": \"npm test\", \"acceptanceCriteria\": [\"VariantResult has engagement\", \"buildVariantResult computes engagement\", \"npm test green\"]}\n```"
+    },
+    {
+      "id": 2,
+      "subject": "Task 3: Auto Variant B generation lib",
+      "status": "pending",
+      "blockedBy": [0],
+      "description": "**Goal:** `generateVariant(copy)` that rewrites Variant A into Variant B via LLM, with a deterministic `fallbackVariant`.\n\n**Files:**\n- Create: `reactor/src/lib/generate-variant.ts`\n- Test: `reactor/src/lib/__tests__/generate-variant.test.ts`\n\n**Acceptance Criteria:**\n- [ ] `fallbackVariant` is deterministic and non-empty\n- [ ] `generateVariant` falls back on LLM failure\n- [ ] `generateVariant` returns LLM result when valid, falls back on empty variant\n\n**Verify:** `npx vitest run src/lib/__tests__/generate-variant.test.ts` → 5 passing\n\n```json:metadata\n{\"files\": [\"reactor/src/lib/generate-variant.ts\"], \"verifyCommand\": \"npx vitest run src/lib/__tests__/generate-variant.test.ts\", \"acceptanceCriteria\": [\"fallbackVariant deterministic\", \"LLM fallback works\", \"valid LLM result used\"]}\n```"
+    },
+    {
+      "id": 3,
+      "subject": "Task 4: generate-variant API route + postJson helper",
+      "status": "pending",
+      "blockedBy": [2],
+      "description": "**Goal:** Expose `POST /api/generate-variant` and add a small JSON POST helper to client utils.\n\n**Files:**\n- Create: `reactor/src/app/api/generate-variant/route.ts`\n- Modify: `reactor/src/lib/client-utils.ts`\n\n**Acceptance Criteria:**\n- [ ] Route returns 400 for missing/short copy, 200 `{variant, angle}` otherwise\n- [ ] `postJson<T>` posts JSON and returns the parsed body\n\n**Verify:** `npm run build && npm run lint` → clean\n\n```json:metadata\n{\"files\": [\"reactor/src/app/api/generate-variant/route.ts\", \"reactor/src/lib/client-utils.ts\"], \"verifyCommand\": \"npm run build && npm run lint\", \"acceptanceCriteria\": [\"route validates input\", \"postJson helper\"]}\n```"
+    },
+    {
+      "id": 4,
+      "subject": "Task 5: Frontend — ticker, results metrics, Generate B button",
+      "status": "pending",
+      "blockedBy": [3],
+      "description": "**Goal:** Live per-variant engagement ticker during simulation, engagement metrics in results, Generate/Regenerate Variant B button in copy step.\n\n**Files:**\n- Modify: `reactor/src/app/page.tsx`\n\n**Acceptance Criteria:**\n- [ ] Simulation shows per-variant ticker updating as batches stream in\n- [ ] Results shows engagement metrics per variant\n- [ ] Copy step has Generate/Regenerate Variant B button with loading + inline error\n- [ ] `npm run build && npm run lint && npm test` all pass\n\n**Verify:** `npm run build && npm run lint && npm test` → clean\n\n```json:metadata\n{\"files\": [\"reactor/src/app/page.tsx\"], \"verifyCommand\": \"npm run build && npm run lint && npm test\", \"acceptanceCriteria\": [\"live ticker in simulation\", \"engagement in results\", \"generate B button\"]}\n```"
+    }
+  ],
+  "lastUpdated": "2026-08-16"
+}
