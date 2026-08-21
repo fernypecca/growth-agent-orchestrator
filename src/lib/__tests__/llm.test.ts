@@ -11,23 +11,12 @@ vi.mock("@anthropic-ai/sdk", () => {
   };
 });
 
-import { resolveModel, complete, completeJSON } from "@/lib/llm";
+import { complete, completeJSON } from "@/lib/llm";
 
+// Model/tier routing (env-driven fast/smart/premium/batch chains, fallback,
+// premium guard) is covered by llm-gateway's own test suite — this file only
+// checks that @/lib/llm still re-exports a working complete()/completeJSON().
 describe("llm layer", () => {
-  it("resolves fast model from env with default", () => {
-    const before = process.env.ANTHROPIC_FAST_MODEL;
-    delete process.env.ANTHROPIC_FAST_MODEL;
-    expect(resolveModel("fast")).toBe("claude-haiku-4-5");
-    process.env.ANTHROPIC_FAST_MODEL = before;
-  });
-
-  it("resolves smart model from env with default", () => {
-    const before = process.env.ANTHROPIC_SMART_MODEL;
-    delete process.env.ANTHROPIC_SMART_MODEL;
-    expect(resolveModel("smart")).toBe("claude-sonnet-4-5");
-    process.env.ANTHROPIC_SMART_MODEL = before;
-  });
-
   it("parses JSON output when json:true", async () => {
     const result = await complete({ system: "s", prompt: "p", json: true });
     expect(result).toEqual({ ok: true });
