@@ -1,31 +1,27 @@
-# Bodas.net Background Generator
+# Growth Agent Orchestrator
+
+AI agent orchestration MVP for growth marketing: agents that scrape competitor ads,
+summarize media coverage, rewrite brand battlecards, and draft personalized outbound
+sequences. Built with Next.js + Anthropic Claude. Deploys to Vercel.
+
+## Quick start
+
+```bash
+npm install
+cp .env.example .env.local   # add ANTHROPIC_API_KEY
+npm run dev                  # http://localhost:3000
+```
+
+## Case-study pages (fp-portfolio pilot)
+
+Dedicated indexable pages for Reactor, Product Kit Generator and Storefront Analyzer live under `/work/*` as static HTML sharing `/assets/site.css` (extracted from the portfolio). See `work/INTEGRATION.md` for homepage linking. `sitemap.xml` and `vercel.json` handle clean URLs.
+
+---
+
+# Bodas.net Background Generator (legacy tool in this repo)
 
 Herramienta interna, autocontenida en un solo `index.html`, para generar
 backgrounds SVG para landing pages a partir de la paleta de marca de Bodas.net.
 
-## Uso
-
 Abre `index.html` en el navegador (doble click). Sin build, sin dependencias.
 
-1. Elige estilo (🎲 Aleatorio / 🌅 Mesh / 🔵 Formas / ▦ Patrones) y dimensiones (Hero XL / Hero / Banner / Slim / Móvil).
-2. Pulsa **✨ Generar** o **🎲 4 variaciones**.
-3. Ajusta posición del foco, fade a blanco y colores (co-brand).
-4. **⬇ Descargar SVG** para obtener el fondo.
-5. **⭐ Guardar en favoritos** para reutilizarlo; **❤️** en un favorito crea 6 variaciones nuevas.
-6. **🔗 Copiar URL** comparte el estado exacto (paleta, estilo, semilla).
-
-## Deploy en Vercel
-
-Opción A: sube este repo a GitHub y conecta el repo en Vercel (framework: *Other*).
-Opción B: `npx vercel` en la carpeta (deploy estático).
-
-## Paleta de marca
-
-| Rol | Hex |
-| --- | --- |
-| Primary | #F76C6F |
-| BG Soft 1 | #FFEDEC |
-| BG Soft 2 | #FFF3ED |
-| Accent | #FFC665 |
-
-Paleta editable en el panel *Colores personalizados (co-brand)*; "Restaurar Bodas.net" la devuelve.
