@@ -13,3 +13,6 @@ yarn-error.log*
 .env*.local
 /test-results/
 /playwright-report/
+
+# llm-gateway premium-tier usage counter
+.llm-gateway-usage.json
